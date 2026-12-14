@@ -1,0 +1,48 @@
+# Entornos reales y archivos de credenciales
+.env
+.env.*
+*.env
+*.env.*
+.envrc
+.netrc
+.npmrc
+.aws/
+.ssh/
+secrets/
+credentials/
+secrets.*
+credentials.*
+*.secret
+*.local
+*.local.*
+
+# Ejemplos publicables únicamente con marcadores
+!.env.example
+!.env.*.example
+!*.env.example
+!*.env.*.example
+!secrets.example.*
+!credentials.example.*
+!*.local.example
+!*.local.example.*
+
+# Claves privadas, almacenes y copias de configuración
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+gtog_ovh_ed25519*
+gtog_recovery_ed25519*
+*.key
+*.pem
+*.p12
+*.pfx
+*.ppk
+*.jks
+*.keystore
+*.kdbx
+*.bak
+
+# Archivos locales del equipo
+.idea/
+.DS_Store
