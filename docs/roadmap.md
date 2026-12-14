@@ -9,7 +9,7 @@ Los bloques funcionales **8.1**, **8.2** y **8.4** están cerrados. El propietar
 | Backend · `gtog` | `b164710142c0f75613b891773cb002bf76faa367` | 1.392 |
 | Frontend · `gtog_app` | `f9ce31a0b3d082c6191bb80c6f1af3c56bb6d8ff` | 240 |
 
-Los commits corresponden al último estado consolidado comunicado. Su publicación en los repositorios remotos queda sin confirmar.
+Estas referencias corresponden al cierre funcional comunicado. Las revisiones locales con la dockerización consolidada y la evidencia posterior figuran en los [contratos de despliegue](deployment-contracts.md) y la [matriz de validación](deployment-validation.md). La publicación remota de las referencias funcionales queda sin confirmar.
 
 ## Bloques de producción
 
@@ -19,8 +19,8 @@ Los criterios de cierre de los bloques pendientes sirven para la revisión del p
 | --- | --- | --- |
 | **8.3.1 — Diseño de infraestructura** | Cerrado | El propietario aprobó la topología, los servicios y los límites de disponibilidad recogidos en la [arquitectura](architecture.md). |
 | **8.3.2 — Preparación y securización del VPS** | Cerrado y aprobado por el propietario el 14 de diciembre de 2026. | Ejecución técnica validada y [preparación del VPS](server-setup.md) consolidada. Siguen vigentes las observaciones, los riesgos y las [validaciones pendientes](security.md#riesgos-y-validaciones-abiertas). |
-| **8.3.3 — Dockerización de backend y frontend** | Pendiente de apertura | Crear los Dockerfiles en sus respectivos repositorios. Cerrar tras construir y verificar el arranque y funcionamiento de las imágenes de ambos componentes. |
-| **8.3.4 — Docker Compose e infraestructura con Caddy** | Pendiente | Definir los tres servicios, el enrutamiento y el acceso a endpoints técnicos. Cerrar tras comprobar el origen único, la conservación del path en `/api` y el filtrado efectivo, con solo Caddy publicando los puertos web. |
+| **8.3.3 — Dockerización de backend y frontend** | Cerrado en cuanto a su implementación | Dockerfiles y configuración externa implementados en ambos repositorios, con consolidación documental aprobada. La primera construcción y ejecución reales de las imágenes Docker siguen pendientes de validación en 8.3.4. |
+| **8.3.4 — Docker Compose e infraestructura con Caddy** | Pendiente de apertura | Validar la primera construcción y ejecución de ambas imágenes y definir los tres servicios, el enrutamiento y el acceso a endpoints técnicos. Cerrar tras comprobar el origen único, la conservación del path en `/api` y el filtrado efectivo, con solo Caddy publicando los puertos web. |
 | **8.3.5 — Dominio, DNS y HTTPS** | Pendiente | Configurar el dominio, DNS y HTTPS. Cerrar tras verificar resolución, certificados, redirección HTTP a HTTPS y acceso por el dominio de producción. |
 | **8.3.6 — Seguridad de las aplicaciones** | Pendiente | Aprobar la protección frente al abuso e implementar los controles aplicables de la [lista de seguridad](security.md). Cerrar con validación de sesiones, proxy, límites, superficie técnica y tratamiento de datos. |
 | **8.3.7 — Servicios externos de producción** | Pendiente | Configurar Atlas, Mailjet y Mapbox. Cerrar al validar autenticación y funcionamiento de Atlas y Mailjet desde el backend, las restricciones de Atlas y Mapbox, y SPF, DKIM y DMARC. |
@@ -28,4 +28,12 @@ Los criterios de cierre de los bloques pendientes sirven para la revisión del p
 | **8.3.9 — Monitorización, backups y recuperación** | Pendiente | Definir monitorización y copias, determinar el alcance del backup de OVH y ensayar la [recuperación](disaster-recovery.md). Cerrar con comprobaciones documentadas de monitorización, restauración y recuperación de acceso. |
 | **8.3.10 — Validación productiva y publicación de la beta** | Pendiente | Ejecutar la validación funcional en producción y las pruebas externas de exposición antes de publicar. Cerrar con la aprobación del propietario y la publicación de la beta. |
 
-La apertura del bloque 8.3.3 y de cualquier bloque posterior requiere aprobación expresa del propietario.
+### Subbloques de 8.3.3
+
+| Bloque | Estado | Alcance y siguiente validación |
+| --- | --- | --- |
+| **8.3.3.1 — Dockerización del backend y externalización de la configuración** | Implementación cerrada | Dockerfile, perfiles, configuración externa y validación de arranque implementados. El repositorio registra 1.464 pruebas superadas. La validación en contenedor queda pendiente. |
+| **8.3.3.2 — Dockerización del frontend y externalización de la configuración runtime** | Implementación cerrada | Dockerfile, NGINX y validación de configuración pública implementados. El repositorio registra 259 pruebas superadas. La validación en contenedor queda pendiente. |
+| **8.3.3.3 — Consolidación de contratos de despliegue** | Cerrado y aprobado por el propietario | Consolidación de los [contratos](deployment-contracts.md), [configuración](configuration.md), [seguridad](security.md) y [matriz de validación](deployment-validation.md). La matriz mantiene pendientes las validaciones en Docker y producción. |
+
+La apertura de 8.3.4 y de los bloques posteriores requiere aprobación expresa del propietario.

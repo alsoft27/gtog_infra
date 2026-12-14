@@ -16,3 +16,10 @@ Este repositorio contiene la documentación, la configuración, la seguridad, el
 - Distinguir las decisiones aprobadas, las operaciones con validación manual comunicada, las propuestas pendientes de aprobación, las validaciones pendientes y los riesgos conocidos.
 - Informar al propietario de las inconsistencias e incertidumbres que requieran una decisión. Mantener como pendientes los datos o resultados que no se hayan confirmado.
 - Tratar los comandos de los procedimientos como referencias para el propietario. En una actividad documental, limitar la verificación a archivos locales y al estado del repositorio. Entregar los cambios para revisión al terminar el alcance autorizado.
+
+## Principios de despliegue
+
+- Aplicar **build once, deploy anywhere**. Construir una imagen por aplicación, versión y arquitectura y promover ese mismo artefacto inmutable entre entornos, identificado por digest.
+- Mantener las imágenes independientes del entorno y del proveedor de infraestructura. Externalizar la configuración del despliegue y montar sus ficheros en solo lectura. Cambiar configuraciones, credenciales, dominios o entornos sin recompilar la aplicación ni reconstruir la imagen.
+- Separar configuración y secretos. Validar temprano la configuración obligatoria. Mantener los secretos fuera de Git, imágenes, documentación, logs y recursos que recibe el navegador.
+- Ejecutar las imágenes con usuarios no privilegiados siempre que sea posible y limitar la exposición pública a los servicios imprescindibles.
