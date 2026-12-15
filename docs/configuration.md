@@ -10,7 +10,7 @@ Cada despliegue combina una referencia a la imagen por digest con la configuraci
 | Configuración pública del frontend | Preparar un JSON por entorno con `schemaVersion: 1` y, si se habilita Mapbox, un token público restringido al dominio del entorno. Montarlo en solo lectura. El navegador recibe todo el fichero, incluidas las propiedades que Angular ignore. Mantener el despliegue operativo con un JSON válido sin token cuando se desactive la cartografía. |
 | Secretos del backend | Suministrar la URI de MongoDB y las credenciales SMTP mediante los nombres de variables que recoge el contrato. Custodiar los valores fuera de Git y de las imágenes, con acceso limitado al proceso y a operadores autorizados. Si se usa un fichero privado para aportar el entorno, debe quedar fuera del repositorio y con permisos restrictivos. Evitar imprimir el entorno efectivo, valores expandidos o URLs con credenciales en registros y diagnósticos. El mecanismo concreto de custodia e inyección se decidirá en los bloques de despliegue y automatización. |
 | Identidad del entorno | Seleccionar explícitamente `dev` o `prod` para el backend. Alinear base de datos, credenciales de Atlas, URL, origen CORS, correo y configuración runtime. Mantener separados los datos y permisos de cada entorno. El perfil `test` pertenece al repositorio de aplicación. |
-| Imágenes | Registrar la referencia publicada de cada aplicación con su digest y arquitectura. Usar una etiqueta versionada como información adicional y el digest como identidad del artefacto. Promover el mismo digest validado entre entornos. |
+| Imágenes | [versions.env](../versions.env) selecciona las dos imágenes por digest. La etiqueta de revisión forma parte de la evidencia de publicación. Promover el mismo digest validado entre entornos. |
 | Recursos | Mantener los límites y parámetros operativos junto a la configuración del entorno. Los valores iniciales del contrato quedan sujetos a medir consumo, tiempos de arranque y parada y comportamiento bajo carga. |
 
 Ejemplos de referencias sin valores efectivos.
@@ -47,3 +47,17 @@ gtog_infra/
 ```
 
 El material secreto se custodiará en una ubicación externa al árbol. Las decisiones y pruebas pendientes se siguen en la [matriz de validación](deployment-validation.md).
+
+## Selección y cambio de versiones
+
+`versions.env` es un fichero versionado con dos asignaciones, `BACKEND_IMAGE` y `FRONTEND_IMAGE`. Los valores son referencias completas `ghcr.io/…@sha256:…`. El fichero acepta únicamente esas referencias, sin etiquetas mutables, credenciales ni configuración de aplicación. Caddy tendrá su propia selección en el bloque correspondiente. En 8.3.4.2, Docker Compose consumirá las dos variables mediante `--env-file versions.env`. La revisión de la configuración resuelta deberá confirmar que el entorno del operador no sobreescribe las referencias aprobadas.
+
+1. Partir de una imagen validada y publicada por su repositorio de aplicación.
+2. Revisar la ejecución, el recibo, la revisión, el digest y los resultados de seguridad.
+3. Confirmar con el propietario que el paquete es privado.
+4. Comprobar la compatibilidad con la otra imagen y con los datos y la configuración del entorno.
+5. Actualizar la referencia correspondiente en `versions.env`.
+6. Registrar en Git la combinación y la evidencia que justifica el cambio.
+7. Desplegar explícitamente la combinación aprobada en el bloque y entorno autorizados.
+
+Para descargar las imágenes, aplicar el [acceso privado a GHCR](security.md#acceso-privado-a-ghcr). El [procedimiento de rollback](disaster-recovery.md#rollback-de-la-combinación-de-imágenes) usa el historial de Git.

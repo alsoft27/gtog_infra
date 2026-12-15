@@ -41,3 +41,19 @@ La política definitiva de límites de petición, protección frente a abuso, se
 ## Propuesta pendiente de aprobación
 
 La distribución estándar de Caddy carece de limitación de peticiones nativa. Se ha propuesto aplicar la protección de operaciones sensibles en el backend y mantener Caddy sin plugins personalizados. Quedan pendientes la aprobación y la definición de la implementación concreta. El [plan de producción](roadmap.md) asigna su validación al bloque de seguridad de las aplicaciones.
+
+## Acceso privado a GHCR
+
+En el VPS, usar un **PAT clásico de GitHub** con alcance `read:packages` y una identidad con acceso de lectura a `gtog-backend` y `gtog-frontend`. Limitar el alcance efectivo mediante los permisos de ambos paquetes. La credencial de despliegue carecerá de `write:packages` y `delete:packages`. El `GITHUB_TOKEN` de publicación pertenece al contexto del workflow. [Autenticación en GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
+
+El propietario iniciará sesión como el usuario efectivo de Docker que descargará las imágenes. Con la administración actual por sudo, comprobar que el login y Compose usan la misma configuración Docker del usuario efectivo. Entregar el PAT por entrada estándar desde custodia autorizada. Este ejemplo usa un marcador para la fuente privada.
+
+```sh
+sudo docker login ghcr.io --username '<USUARIO_GITHUB>' --password-stdin < '<FUENTE_PRIVADA_PAT>'
+```
+
+Evitar el token en argumentos, historial, trazas, variables persistentes, Git y `versions.env`. Proteger el directorio de configuración Docker del usuario efectivo con permisos restrictivos y limitar su acceso a operadores autorizados. Usar un almacén de credenciales si está disponible. Si Docker usa `config.json` como respaldo, restringir el fichero a su propietario y tratar su contenido como secreto, dado que base64 no cifra las credenciales. [Almacenamiento de credenciales de Docker](https://docs.docker.com/reference/cli/docker/login/#credential-stores)
+
+Para renovar, el propietario emitirá un reemplazo de alcance equivalente, actualizará la credencial en el contexto Docker de despliegue, comprobará ambos pulls por digest y revocará el PAT anterior en GitHub. Ante sospecha de exposición, revocarlo de inmediato y retirar la credencial anterior del contexto Docker, mediante `docker logout ghcr.io` cuando corresponda. Renovar y volver a verificar las dos descargas.
+
+En 8.3.4.2 queda pendiente comprobar el acceso autenticado desde el VPS y el rechazo de la descarga anónima para ambos digests con un contexto sin credenciales. Verificar resolución DNS y salida HTTPS del VPS hacia GHCR y los servicios que utilice la descarga. El HTTP 404 observado en la página web anónima del paquete backend acredita solo esa consulta web. La prueba de registro deberá distinguir una denegación de acceso de problemas de conectividad o referencias incorrectas.

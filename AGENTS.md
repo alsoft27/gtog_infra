@@ -23,3 +23,4 @@ Este repositorio contiene la documentación, la configuración, la seguridad, el
 - Mantener las imágenes independientes del entorno y del proveedor de infraestructura. Externalizar la configuración del despliegue y montar sus ficheros en solo lectura. Cambiar configuraciones, credenciales, dominios o entornos sin recompilar la aplicación ni reconstruir la imagen.
 - Separar configuración y secretos. Validar temprano la configuración obligatoria. Mantener los secretos fuera de Git, imágenes, documentación, logs y recursos que recibe el navegador.
 - Ejecutar las imágenes con usuarios no privilegiados siempre que sea posible y limitar la exposición pública a los servicios imprescindibles.
+- Mantener en `versions.env` únicamente las referencias por digest de las imágenes de aplicación aprobadas. Contrastar cada cambio con el cierre del pipeline, la visibilidad privada y la compatibilidad de la combinación. La selección de versiones y su despliegue requieren aprobación.

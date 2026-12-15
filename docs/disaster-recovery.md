@@ -41,3 +41,9 @@ Si la consola no permite iniciar sesión, comprobar en OVHcloud la disponibilida
 El VPS incluye el backup automático estándar de OVH. Quedan pendientes el alcance, la retención, la disponibilidad de las copias y una prueba de restauración. El backup del VPS y la recuperación de datos en Atlas requieren comprobaciones independientes.
 
 En el bloque 8.3.9 se definirá qué recuperar, dónde se custodiarán los secretos necesarios, qué objetivos de tiempo y pérdida de datos se aceptarán y cómo se verificará la restauración. El ensayo futuro deberá cubrir la reconstrucción del VPS, el despliegue de una versión identificable, la recuperación de datos cuando corresponda y las comprobaciones de servicio. El rollback de versiones previsto en 8.3.8 se validará por separado de la restauración de infraestructura o datos. Véase el [plan de producción](roadmap.md).
+
+## Rollback de la combinación de imágenes
+
+Recuperar del historial de Git una combinación anterior validada de [versions.env](../versions.env). Confirmar que ambos digests siguen disponibles en GHCR y que sus imágenes son compatibles con la configuración, los contratos entre aplicaciones y los datos actuales. Recuperar la revisión de configuración compatible cuando proceda. Volver a desplegar explícitamente la combinación aprobada, comprobar salud y funcionamiento y registrar el resultado.
+
+Recuperar un digest por sí solo no garantiza un rollback funcional. Si cambió de forma incompatible el esquema, el contenido de los datos o el contrato de alguna aplicación, evaluar la recuperación de datos y configuración antes de desplegar. Conservar en GHCR las imágenes necesarias para las combinaciones de rollback. El procedimiento quedará sujeto a ensayo en 8.3.8.

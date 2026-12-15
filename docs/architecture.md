@@ -53,12 +53,12 @@ Los despliegues deberán permitir el apagado ordenado y contemplar el impacto so
 
 El principio **build once, deploy anywhere** establece una única imagen por aplicación, versión y arquitectura. Se promueve el mismo artefacto por digest entre entornos. Las imágenes son independientes del entorno y del proveedor de infraestructura. Los cambios de configuración, dominio o credenciales se aplican sin recompilar ni reconstruir la imagen.
 
-La configuración específica de cada entorno se monta en solo lectura, se valida al arrancar y se mantiene separada de los secretos. Los secretos quedan fuera de Git y de las imágenes. Los procesos se ejecutarán con usuarios no privilegiados siempre que sea posible y con exposición pública mínima. La [gestión de configuración](configuration.md) detalla cómo aplicar estos principios. GitHub Actions y GHCR se usarán para automatizar la publicación de imágenes privadas y su despliegue, con comprobaciones posteriores y rollback.
+La configuración específica de cada entorno se monta en solo lectura, se valida al arrancar y se mantiene separada de los secretos. Los secretos quedan fuera de Git y de las imágenes. Los procesos se ejecutarán con usuarios no privilegiados siempre que sea posible y con exposición pública mínima. GitHub Actions ya construye, comprueba y publica imágenes privadas en GHCR. Docker Compose consumirá [versions.env](../versions.env) explícitamente en 8.3.4.2. La [gestión de configuración](configuration.md) define el traspaso entre publicación y despliegue. La automatización del despliegue, sus comprobaciones posteriores y el rollback quedan pendientes.
 
 ## Responsabilidades por repositorio
 
 | Repositorio | Implementado o disponible | Pendiente |
 | --- | --- | --- |
-| `gtog` | Código backend, configuración común, local y de pruebas, Dockerfile, validación de configuración, controles de seguridad de aplicación ya implementados y contrato backend. | Validación en imagen y controles de aplicación previstos en 8.3.6. |
-| `gtog_app` | Código Angular, configuración local y visual, Dockerfile, configuración común de NGINX, carga y validación runtime y contrato frontend. | Validación en imagen y comprobaciones integradas con Caddy y servicios externos. |
-| `gtog_infra` | Documentación de arquitectura, VPS, operación y contratos consolidados. | Configuración de cada entorno, referencias por digest, Compose, Caddy, redes, montajes, inyección de secretos, límites, automatización, monitorización, recuperación y validaciones de infraestructura. |
+| `gtog` | Código backend, configuración común, local y de pruebas, Dockerfile, validación de configuración, controles de seguridad de aplicación, contrato y pipeline de publicación validado. | Integración y controles de aplicación previstos en 8.3.6. |
+| `gtog_app` | Código Angular, configuración local y visual, Dockerfile, configuración común de NGINX, carga y validación runtime, contrato y pipeline de publicación validado. | Comprobaciones integradas con Caddy y servicios externos. |
+| `gtog_infra` | Documentación de arquitectura, VPS y operación, contratos consolidados y referencias seleccionadas por digest. | Configuración de cada entorno, Compose, Caddy, redes, montajes, inyección de secretos, límites, automatización, monitorización, recuperación y validaciones de infraestructura. |
