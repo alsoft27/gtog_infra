@@ -8,6 +8,7 @@
 .netrc
 .npmrc
 .aws/
+/.docker/config.json
 .ssh/
 secrets/
 credentials/

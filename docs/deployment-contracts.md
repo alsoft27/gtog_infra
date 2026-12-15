@@ -62,16 +62,29 @@ Cada pipeline construyó una vez, verificó la integridad del archivo, publicó 
 
 El JAR incluye configuración común y de desarrollo local, con cuotas, ejecutores, plantillas y valores base de SMTP, Actuator y apagado. Los ficheros de pruebas se limitan al classpath de pruebas y la configuración de producción se aporta externamente.
 
-### Variables y controles obligatorios
+### Valores de producción
 
-| Variable | Uso en el despliegue |
+La [plantilla de producción](../config/backend/application.properties.example) declara directamente las propiedades que consume el backend. Las seis variables de los ejemplos de origen suministran valores porque esos ejemplos las referencian mediante placeholders de Spring. El validador de la revisión publicada no exige que existan como variables de entorno.
+
+| Variable usada en ejemplos de origen | Propiedad que se declara directamente en el fichero efectivo |
+| --- | --- |
+| `MONGODB_URI` | `spring.mongodb.uri`. Usar la URI de producción y declarar también `spring.mongodb.database=gtog_prod`. |
+| `PUBLIC_BASE_URL` | `app.public-base-url`. URL HTTPS que se usa en los enlaces de la aplicación. |
+| `APP_CORS_ALLOWED_ORIGIN` | `app.cors.allowed-origin`. Origen HTTPS sin ruta ni barra final. |
+| `MAIL_FROM` | `app.mail.from`. Remitente autorizado. |
+| `MAILJET_API_KEY` | `spring.mail.username`. Usuario SMTP. |
+| `MAILJET_SECRET_KEY` | `spring.mail.password`. Contraseña SMTP. |
+
+`DeploymentEnvironmentValidator` se ejecuta después de cargar ConfigData. Comprueba con `TextResourceOrigin` que las cuatro propiedades de base de datos, URI, URL y origen provengan del fichero montado como declaraciones no vacías. Después valida con `Binder` los valores efectivos, incluida la presencia del remitente y las credenciales SMTP en `prod`. Spring resuelve `${nombre}` solo cuando el valor contiene esa sintaxis. La plantilla usa marcadores literales que deben sustituirse en el VPS y evita el paso por variables sensibles del contenedor. [Placeholders de configuración de Spring Boot](https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.property-placeholders)
+
+### Imagen, Compose y controles de producción
+
+| Variable o ajuste | Uso en el despliegue |
 | --- | --- |
 | `GTOG_REQUIRE_EXTERNAL_CONFIG`, `TZ` | Conservar los valores de la imagen, `true` y `UTC`. |
 | `SPRING_PROFILES_ACTIVE`, `SPRING_CONFIG_ADDITIONAL_LOCATION` | Obligatorias con los valores indicados en el contrato de imagen y montaje. |
-| `MONGODB_URI`, `PUBLIC_BASE_URL`, `APP_CORS_ALLOWED_ORIGIN` | Obligatorias con los marcadores del fichero propuesto por el contrato de origen. Se requieren los valores efectivos de URI, URL pública y origen CORS. La URL pública y el origen usan HTTPS en `prod`. El origen CORS excluye la ruta y la barra final. |
-| `MAIL_FROM`, `MAILJET_API_KEY`, `MAILJET_SECRET_KEY` | Obligatorias con los marcadores en `prod` y opcionales en `dev`. Proporcionan `app.mail.from` (remitente verificado), `spring.mail.username` y `spring.mail.password`. |
 | `JAVA_TOOL_OPTIONS` | Compose fija `-XX:MaxRAMPercentage=65.0` con un límite inicial de 3 GiB y 2 vCPU. |
-| `APP_INVITATIONS_AUTOMATIC_THREADS`, `APP_INVITATIONS_AUTOMATIC_QUEUECAPACITY`, `APP_INVITATIONS_AUTOMATIC_SHUTDOWNSECONDS` | Opcionales. Valores comunes de 1 hilo, 50 trabajos de cola y 30 s de espera de apagado. |
+| `app.invitations.automatic.threads`, `app.invitations.automatic.queue-capacity`, `app.invitations.automatic.shutdown-seconds` | Opcionales. La plantilla deja comentados los valores comunes de 1 hilo, 50 trabajos de cola y 30 s de espera de apagado. |
 
 El backend aplica y protege en `prod` los controles de [cookies y cabeceras reenviadas](security.md#integración-con-caddy), el apagado ordenado y la exposición exclusiva de salud en Actuator, sin componentes ni detalles. Deshabilita Swagger UI, OpenAPI generado, JMX, el indicador estándar de MongoDB y la comprobación de salud SMTP. Las respuestas de error excluyen traza, excepción, mensaje y errores de binding. Se exige autenticación SMTP y STARTTLS, con depuración SMTP y prueba de conexión al arranque desactivadas. El servidor común es `in-v3.mailjet.com:587` y los tiempos de conexión, lectura y escritura son 5, 10 y 10 s respectivamente.
 

@@ -1,0 +1,14 @@
+# Plantilla de producción. Sustituir todos los marcadores solo en el VPS.
+# Compose selecciona prod y monta el fichero efectivo en solo lectura.
+spring.mongodb.database=gtog_prod
+spring.mongodb.uri=<URI_MONGODB_ATLAS_PROD>
+app.public-base-url=<URL_PUBLICA_HTTPS_GTOG>
+app.cors.allowed-origin=<ORIGEN_HTTPS_GTOG_SIN_RUTA_NI_BARRA_FINAL>
+app.mail.from=<REMITENTE_AUTORIZADO_MAILJET>
+spring.mail.username=<USUARIO_SMTP_MAILJET>
+spring.mail.password=<CONTRASENA_SMTP_MAILJET>
+
+# Valores predeterminados del envío automático. Descomentar solo para ajustarlos.
+# app.invitations.automatic.threads=1
+# app.invitations.automatic.queue-capacity=50
+# app.invitations.automatic.shutdown-seconds=30

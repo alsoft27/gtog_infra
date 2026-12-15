@@ -44,16 +44,42 @@ La distribución estándar de Caddy carece de limitación de peticiones nativa. 
 
 ## Acceso privado a GHCR
 
-En el VPS, usar un **PAT clásico de GitHub** con alcance `read:packages` y una identidad con acceso de lectura a `gtog-backend` y `gtog-frontend`. Limitar el alcance efectivo mediante los permisos de ambos paquetes. La credencial de despliegue carecerá de `write:packages` y `delete:packages`. El `GITHUB_TOKEN` de publicación pertenece al contexto del workflow. [Autenticación en GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
+Usar un **PAT clásico de GitHub** dedicado al VPS, con fecha de caducidad registrada y solo el alcance `read:packages`. Dejar sin seleccionar `repo`, `write:packages` y `delete:packages`. La identidad necesita permiso de lectura en `gtog-backend` y `gtog-frontend`. El alcance `read:packages` permite leer los paquetes accesibles a esa identidad y por sí mismo no restringe el token a los dos paquetes GTog. Aplicar los permisos mínimos a la identidad y revisar sus accesos efectivos. [Autenticación en GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry), [permisos de GitHub Packages](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages#about-scopes-and-permissions-for-package-registries)
 
-El propietario iniciará sesión como el usuario efectivo de Docker que descargará las imágenes. Con la administración actual por sudo, comprobar que el login y Compose usan la misma configuración Docker del usuario efectivo. Entregar el PAT por entrada estándar desde custodia autorizada. Este ejemplo usa un marcador para la fuente privada.
+En una sesión administrativa autorizada en el VPS, usar `/root/.docker` como configuración privada y el contexto `default` del motor local para login, descarga y Compose. La opción `--config` fija el directorio aunque exista `DOCKER_CONFIG`. Desde Bash, introducir el PAT con eco desactivado. La variable es local al subshell, se pasa por entrada estándar y desaparece al salir. [Configuración del cliente Docker](https://docs.docker.com/reference/cli/docker/#change-the-docker-directory)
 
-```sh
-sudo docker login ghcr.io --username '<USUARIO_GITHUB>' --password-stdin < '<FUENTE_PRIVADA_PAT>'
+```bash
+sudo install -d -o root -g root -m 0700 /root/.docker
+sudo -v
+(
+  set +x
+  unset gtog_ghcr_pat
+  IFS= read -r -s -p 'PAT de lectura de GHCR: ' gtog_ghcr_pat </dev/tty || exit 1
+  printf '\n' >/dev/tty
+  test -n "$gtog_ghcr_pat" || exit 1
+  printf '%s\n' "$gtog_ghcr_pat" |
+    sudo -n -H sh -c 'umask 077; exec docker --config /root/.docker --context default login ghcr.io --username "$1" --password-stdin' sh '<USUARIO_GITHUB>'
+)
 ```
 
-Evitar el token en argumentos, historial, trazas, variables persistentes, Git y `versions.env`. Proteger el directorio de configuración Docker del usuario efectivo con permisos restrictivos y limitar su acceso a operadores autorizados. Usar un almacén de credenciales si está disponible. Si Docker usa `config.json` como respaldo, restringir el fichero a su propietario y tratar su contenido como secreto, dado que base64 no cifra las credenciales. [Almacenamiento de credenciales de Docker](https://docs.docker.com/reference/cli/docker/login/#credential-stores)
+Si existe `/root/.docker/config.json`, asegurar propietario `root:root` y modo `0600`. Comprobar solo metadatos. Sin un credential helper, Docker puede guardar el PAT codificado en Base64 en ese fichero. Tratarlo como secreto en reposo, ya que Base64 no cifra. [Almacenamiento de credenciales de Docker](https://docs.docker.com/reference/cli/docker/login/#credential-stores)
 
-Para renovar, el propietario emitirá un reemplazo de alcance equivalente, actualizará la credencial en el contexto Docker de despliegue, comprobará ambos pulls por digest y revocará el PAT anterior en GitHub. Ante sospecha de exposición, revocarlo de inmediato y retirar la credencial anterior del contexto Docker, mediante `docker logout ghcr.io` cuando corresponda. Renovar y volver a verificar las dos descargas.
+```sh
+sudo stat -c '%U:%g %a %n' /root/.docker
+if sudo test -f /root/.docker/config.json; then
+  sudo chown root:root /root/.docker/config.json
+  sudo chmod 0600 /root/.docker/config.json
+  sudo stat -c '%U:%g %a %n' /root/.docker/config.json
+fi
+```
 
-En 8.3.4.2 queda pendiente comprobar el acceso autenticado desde el VPS y el rechazo de la descarga anónima para ambos digests con un contexto sin credenciales. Verificar resolución DNS y salida HTTPS del VPS hacia GHCR y los servicios que utilice la descarga. El HTTP 404 observado en la página web anónima del paquete backend acredita solo esa consulta web. La prueba de registro deberá distinguir una denegación de acceso de problemas de conectividad o referencias incorrectas.
+Para comprobar la descarga autenticada, usar las referencias completas de [versions.env](../versions.env). Los comandos de [Compose](configuration.md#validación-y-arranque-previstos) usan el mismo contexto.
+
+```sh
+sudo -H docker --config /root/.docker --context default pull '<REFERENCIA_BACKEND_POR_DIGEST>'
+sudo -H docker --config /root/.docker --context default pull '<REFERENCIA_FRONTEND_POR_DIGEST>'
+```
+
+Para renovar, emitir un reemplazo con alcance y caducidad definidos, repetir el login, comprobar ambas descargas por digest y revocar el PAT anterior en GitHub. Ante sospecha de exposición, revocar de inmediato y retirar la credencial del cliente Docker antes de volver a autenticar. Para retirar el acceso del cliente, ejecutar `sudo -H docker --config /root/.docker --context default logout ghcr.io`. El cierre de sesión local y la revocación en GitHub son acciones independientes.
+
+Quedan pendientes la descarga autenticada desde el VPS con los permisos mínimos y la denegación anónima para ambos paquetes. Verificar DNS y salida HTTPS hacia el registro. Probar la denegación con un cliente sin credenciales ni helper que pueda aportarlas, distinguiendo un rechazo del registro de una referencia incorrecta o una caída de red. El HTTP 404 de la página web anónima del backend acredita únicamente esa consulta web.
