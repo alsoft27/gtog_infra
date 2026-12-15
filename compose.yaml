@@ -1,0 +1,75 @@
+name: gtog
+
+services:
+  backend:
+    image: "${BACKEND_IMAGE:?Defina BACKEND_IMAGE en versions.env}"
+    platform: linux/amd64
+    user: "10001:10001"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/etc/gtog/config/application.properties
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65.0"
+    volumes:
+      - type: bind
+        source: ./config/backend/application.properties
+        target: /etc/gtog/config/application.properties
+        read_only: true
+        bind:
+          create_host_path: false
+    mem_limit: 3g
+    cpus: 2.0
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 90s
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |-
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          IFS=$$' \t\r' read -r protocol status _ <&3
+          [[ "$$protocol" == HTTP/* && "$$status" == 200 ]]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    networks:
+      internal: {}
+      egress:
+        gw_priority: 1
+
+  frontend:
+    image: "${FRONTEND_IMAGE:?Defina FRONTEND_IMAGE en versions.env}"
+    platform: linux/amd64
+    user: "101:101"
+    volumes:
+      - type: bind
+        source: ./config/frontend/runtime.json
+        target: /etc/gtog/config/runtime.json
+        read_only: true
+        bind:
+          create_host_path: false
+    mem_limit: 256m
+    cpus: 0.5
+    restart: unless-stopped
+    stop_signal: SIGQUIT
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    networks:
+      - internal
+
+networks:
+  internal:
+    name: gtog_internal
+    driver: bridge
+    internal: true
+  egress:
+    name: gtog_egress
+    driver: bridge

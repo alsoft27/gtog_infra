@@ -16,7 +16,18 @@ Este documento recoge las decisiones aprobadas en 8.3.1 y los contratos consolid
 
 La Raspberry Pi queda descartada como servidor de producción en esta fase.
 
-## Componentes y tráfico
+## Topología de 8.3.4.2
+
+[compose.yaml](../compose.yaml) define el proyecto `gtog` y los servicios `backend` y `frontend`. Ambos escuchan en `8080/tcp` en sus contenedores y se resuelven por nombre de servicio en `gtog_internal`. El frontend arranca con independencia del backend.
+
+| Red bridge | Servicios | Alcance |
+| --- | --- | --- |
+| `gtog_internal` | `backend` y `frontend`. Caddy se incorporará en un bloque posterior. | Red interna sin salida directa a Internet. |
+| `gtog_egress` | `backend` | Ruta predeterminada del backend para Atlas y Mailjet. La red permite salida y carece de una lista de destinos permitidos propia. |
+
+`gw_priority: 1` selecciona la puerta de enlace de `gtog_egress`. La opción está soportada desde Compose 2.33.1 con Docker Engine 28.0 y el VPS tiene registradas versiones posteriores. Queda por comprobar la ruta efectiva. Mapbox se utiliza desde el navegador del usuario. [Referencia de la opción](https://docs.docker.com/reference/compose-file/container-spec/#gw_priority), [notas de Compose 2.33.1](https://github.com/docker/compose/releases/tag/v2.33.1)
+
+## Arquitectura objetivo con Caddy
 
 Docker Compose gestionará tres contenedores. Caddy será el único punto de entrada público de las aplicaciones y el único que publique los puertos HTTP y HTTPS del host. Terminará TLS, gestionará los certificados y redirigirá HTTP a HTTPS. Habrá una instancia de NGINX con Angular y una de Spring Boot, ambas en `8080/tcp` interno y sin puertos publicados en el host. Se conserva el acceso SSH administrativo y la base de [preparación del VPS](server-setup.md).
 
@@ -53,7 +64,7 @@ Los despliegues deberán permitir el apagado ordenado y contemplar el impacto so
 
 El principio **build once, deploy anywhere** establece una única imagen por aplicación, versión y arquitectura. Se promueve el mismo artefacto por digest entre entornos. Las imágenes son independientes del entorno y del proveedor de infraestructura. Los cambios de configuración, dominio o credenciales se aplican sin recompilar ni reconstruir la imagen.
 
-La configuración específica de cada entorno se monta en solo lectura, se valida al arrancar y se mantiene separada de los secretos. Los secretos quedan fuera de Git y de las imágenes. Los procesos se ejecutarán con usuarios no privilegiados siempre que sea posible y con exposición pública mínima. GitHub Actions ya construye, comprueba y publica imágenes privadas en GHCR. Docker Compose consumirá [versions.env](../versions.env) explícitamente en 8.3.4.2. La [gestión de configuración](configuration.md) define el traspaso entre publicación y despliegue. La automatización del despliegue, sus comprobaciones posteriores y el rollback quedan pendientes.
+La configuración específica de cada entorno se monta en solo lectura, se valida al arrancar y se mantiene separada de los secretos. Los secretos quedan fuera de Git y de las imágenes. Los procesos se ejecutarán con usuarios no privilegiados siempre que sea posible y con exposición pública mínima. GitHub Actions ya construye, comprueba y publica imágenes privadas en GHCR. Docker Compose usa [versions.env](../versions.env) como fuente de referencias aprobadas. La [gestión de configuración](configuration.md) define el traspaso entre publicación y despliegue. La automatización del despliegue, sus comprobaciones posteriores y el rollback quedan pendientes.
 
 ## Responsabilidades por repositorio
 
@@ -61,4 +72,4 @@ La configuración específica de cada entorno se monta en solo lectura, se valid
 | --- | --- | --- |
 | `gtog` | Código backend, configuración común, local y de pruebas, Dockerfile, validación de configuración, controles de seguridad de aplicación, contrato y pipeline de publicación validado. | Integración y controles de aplicación previstos en 8.3.6. |
 | `gtog_app` | Código Angular, configuración local y visual, Dockerfile, configuración común de NGINX, carga y validación runtime, contrato y pipeline de publicación validado. | Comprobaciones integradas con Caddy y servicios externos. |
-| `gtog_infra` | Documentación de arquitectura, VPS y operación, contratos consolidados y referencias seleccionadas por digest. | Configuración de cada entorno, Compose, Caddy, redes, montajes, inyección de secretos, límites, automatización, monitorización, recuperación y validaciones de infraestructura. |
+| `gtog_infra` | Documentación de arquitectura, VPS y operación, contratos, referencias por digest y definición Compose de aplicaciones, redes, montajes y límites. | Configuración efectiva, secretos, Caddy, automatización, monitorización, recuperación y validaciones en el VPS. |

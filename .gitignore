@@ -16,6 +16,8 @@ credentials.*
 *.secret
 *.local
 *.local.*
+/config/backend/application.properties
+/config/frontend/runtime.json
 
 # Ejemplos publicables únicamente con marcadores
 !.env.example

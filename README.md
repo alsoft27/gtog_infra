@@ -2,9 +2,11 @@
 
 Repositorio de infraestructura, configuración de producción, seguridad, despliegue y operación de GTog, una aplicación de organización de eventos. El MVP funcional está cerrado y validado. El propietario aprobó el cierre del bloque 8.3.2 el 14 de diciembre de 2026 y el cierre documental de 8.3.3.3.
 
-El bloque 8.3.3 está cerrado en cuanto a su implementación. Los pipelines construyeron, validaron y publicaron ambas imágenes privadas en GHCR. El bloque 8.3.4.1 queda cerrado con su consolidación documental. El siguiente bloque es **8.3.4.2 — Docker Compose, redes y recursos**. La descarga e integración en el VPS siguen pendientes.
+Los pipelines de 8.3.4.1 construyeron, validaron y publicaron ambas imágenes privadas en GHCR. [compose.yaml](compose.yaml) define los servicios, las redes y los recursos de 8.3.4.2. La [validación en el VPS](docs/deployment-validation.md) sigue pendiente. El siguiente bloque será **8.3.4.3 — Configuración externa y secretos**.
 
 La arquitectura objetivo utiliza el VPS de OVHcloud con Debian y desplegará Caddy, NGINX con Angular y el backend Java con Spring Boot mediante Docker Compose. MongoDB Atlas, Mailjet y Mapbox proporcionarán servicios externos. Las referencias de aplicación seleccionadas están en [versions.env](versions.env).
+
+La definición actual requiere los dos ficheros de configuración externa y acceso autenticado a GHCR para arrancar. La topología de producción requiere además Caddy. Véanse las [rutas y el procedimiento previsto](docs/configuration.md#validación-y-arranque-previstos).
 
 El backend se mantiene en `gtog` y el frontend en `gtog_app`. Las referencias consolidadas y el estado de la publicación se recogen en el [plan de producción](docs/roadmap.md).
 

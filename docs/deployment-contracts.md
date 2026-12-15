@@ -30,12 +30,12 @@ Ambos pipelines superaron sus políticas de seguridad. En el backend se verific�
 
 | Componente y etapa | Base declarada | Digest efectivo de la base |
 | --- | --- | --- |
-| Backend · construcción | `eclipse-temurin:25.0.5_8-jdk-noble` | Pendiente de recuperar de la evidencia de Buildx de la ejecución #8, si se registró. |
-| Backend · ejecución | `eclipse-temurin:25.0.5_8-jre-noble` | Pendiente de recuperar de la evidencia de Buildx de la ejecución #8, si se registró. |
+| Backend · construcción | `eclipse-temurin:25.0.5_8-jdk-noble` | `sha256:3c35c595580ae3342eb34e5832e8e516ded8e767efa4a5fe61b8644d44847b8e` |
+| Backend · ejecución | `eclipse-temurin:25.0.5_8-jre-noble` | `sha256:23481dc33a759b79d62814ceb1ec27a0d1a84da9d7aab0609577427176fbb1b7` |
 | Frontend · construcción | `node:26.13.1-bookworm-slim` | `sha256:73e3e6644c0430f42dc7bfc621ebce8e67d6c4eba9ffaf71f9cffca39e3d04e8` |
 | Frontend · ejecución | `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine-slim` | `sha256:2f4941bde3c236817a85477f838e0a327cca4f221a20d01bcd49d5b34153636f` |
 
-Los digests de bases del frontend son los registrados por Buildx en la ejecución #2. La documentación backend describe la captura de procedencia cuando Buildx la proporciona, sin consignar los valores efectivos de la ejecución #8. Consultar la etiqueta actual no reconstruye esa evidencia histórica. La fijación de las bases por digest queda pendiente de revisar manifiestos y aprobar cómo actualizar cada base. La referencia de NGINX `sha256:82588f87a1acd25da9027aeb66b3e5d04a1f905713bb1090fcd3b0e8530f22db` documentada en origen se usó para diagnosticar el inventario APK. La evidencia de construcción se toma de Buildx.
+Los digests de Temurin corresponden a los materiales de construcción `linux/amd64` registrados por Buildx en el Summary de [Imagen del backend #8](https://github.com/alsoft27/gtog/actions/runs/49499332394) del 15 de diciembre de 2026, comunicado por el propietario. Los digests de las bases frontend provienen de Buildx en la ejecución #2. La referencia de NGINX `sha256:82588f87a1acd25da9027aeb66b3e5d04a1f905713bb1090fcd3b0e8530f22db` se usó para diagnosticar el inventario APK. La fijación de las bases por digest sigue pendiente de revisión y aprobación.
 
 | Identificador | Qué identifica |
 | --- | --- |
@@ -70,7 +70,7 @@ El JAR incluye configuración común y de desarrollo local, con cuotas, ejecutor
 | `SPRING_PROFILES_ACTIVE`, `SPRING_CONFIG_ADDITIONAL_LOCATION` | Obligatorias con los valores indicados en el contrato de imagen y montaje. |
 | `MONGODB_URI`, `PUBLIC_BASE_URL`, `APP_CORS_ALLOWED_ORIGIN` | Obligatorias con los marcadores del fichero propuesto por el contrato de origen. Se requieren los valores efectivos de URI, URL pública y origen CORS. La URL pública y el origen usan HTTPS en `prod`. El origen CORS excluye la ruta y la barra final. |
 | `MAIL_FROM`, `MAILJET_API_KEY`, `MAILJET_SECRET_KEY` | Obligatorias con los marcadores en `prod` y opcionales en `dev`. Proporcionan `app.mail.from` (remitente verificado), `spring.mail.username` y `spring.mail.password`. |
-| `JAVA_TOOL_OPTIONS` | Opcional. Propuesta inicial de `-XX:MaxRAMPercentage=65.0` con límite de 3 GiB. La CPU del backend queda por dimensionar. |
+| `JAVA_TOOL_OPTIONS` | Compose fija `-XX:MaxRAMPercentage=65.0` con un límite inicial de 3 GiB y 2 vCPU. |
 | `APP_INVITATIONS_AUTOMATIC_THREADS`, `APP_INVITATIONS_AUTOMATIC_QUEUECAPACITY`, `APP_INVITATIONS_AUTOMATIC_SHUTDOWNSECONDS` | Opcionales. Valores comunes de 1 hilo, 50 trabajos de cola y 30 s de espera de apagado. |
 
 El backend aplica y protege en `prod` los controles de [cookies y cabeceras reenviadas](security.md#integración-con-caddy), el apagado ordenado y la exposición exclusiva de salud en Actuator, sin componentes ni detalles. Deshabilita Swagger UI, OpenAPI generado, JMX, el indicador estándar de MongoDB y la comprobación de salud SMTP. Las respuestas de error excluyen traza, excepción, mensaje y errores de binding. Se exige autenticación SMTP y STARTTLS, con depuración SMTP y prueba de conexión al arranque desactivadas. El servidor común es `in-v3.mailjet.com:587` y los tiempos de conexión, lectura y escritura son 5, 10 y 10 s respectivamente.
@@ -79,13 +79,13 @@ El backend aplica y protege en `prod` los controles de [cookies y cabeceras reen
 
 `GET /actuator/health` es interno. Un ping correcto a la base del perfil devuelve `200` con el campo raíz `status: "UP"`. Un fallo devuelve `503` con `status: "DOWN"` cuando termina la comprobación. Actuator puede incluir `groups`. SMTP queda fuera de la sonda. La salud mide **disponibilidad funcional**. La salida del proceso indica la pérdida de ejecución. La salud del backend puede emitir una cookie CSRF.
 
-Para Compose se proponen 60 s de periodo inicial, 30 s de intervalo y 5 s de timeout. Los smoke tests de ambos perfiles consultaron la salud desde el contenedor con Bash y `/dev/tcp` y validaron el JSON con `jq` en el runner. Quedan por decidir el mecanismo y los reintentos de Compose y verificar los umbrales con Atlas real.
+Los smoke tests de ambos perfiles consultaron la salud desde el contenedor con Bash y `/dev/tcp` y validaron el JSON con `jq` en el runner. La [sonda operativa de Compose](#salud-de-compose) comprueba el código HTTP dentro del contenedor.
 
-El objetivo operativo es recuperar automáticamente los servicios tras un reinicio del VPS o una salida inesperada. Un `DOWN` causado por Atlas con Java aún en ejecución no debe activar reinicios. Durante el arranque, la creación de índices requiere Atlas y puede terminar el proceso antes de que exista la sonda. En 8.3.4 se evaluará `restart: unless-stopped` como propuesta inicial, junto con la detección de fallos de arranque y el procedimiento de intervención. Se debe distinguir la salida inesperada de un fallo persistente de configuración o de Atlas al inicializar, detectar repeticiones, evitar ciclos de reinicio sin control y definir cómo recuperar el servicio tras corregir la causa. La configuración debe seguir fallando de forma temprana y visible cuando sea incorrecta.
+El objetivo operativo es recuperar automáticamente los servicios tras un reinicio del VPS o una salida inesperada. Un estado `unhealthy`, por ejemplo por un `DOWN` de Atlas con Java aún en ejecución, no provoca reinicios por sí mismo. La creación de índices durante el arranque requiere Atlas y un fallo de conectividad o de configuración puede terminar el proceso y provocar reinicios repetidos con `unless-stopped`. Ante un fallo persistente, el operador debe intervenir, corregir la causa y comprobar la recuperación. La recuperación automática avanzada queda fuera de 8.3.4.2.
 
 ### Parada y estado en memoria
 
-El backend recibe `SIGTERM` mediante el proceso Java en formato exec. CI verificó el cierre ordenado de Tomcat con un plazo máximo de 90 s en ambos perfiles. Para Compose se proponen `spring.lifecycle.timeout-per-shutdown-phase=30s` y una gracia de parada de 90 s. Queda por medir el drenaje bajo carga en el VPS. El ejecutor de invitaciones cierra la admisión y espera hasta 30 s por defecto para drenar su cola. Si vence la espera, interrumpe los trabajos y registra los pendientes abandonados. El correo de autenticación tiene un ejecutor y ciclo de cierre propios, también sin cola persistente.
+El backend recibe `SIGTERM` mediante el proceso Java en formato exec. CI verificó el cierre ordenado de Tomcat con un plazo máximo de 90 s en ambos perfiles. Compose concede 90 s de parada. El contrato de configuración externa propone `spring.lifecycle.timeout-per-shutdown-phase=30s`. Queda por medir el drenaje bajo carga en el VPS. El ejecutor de invitaciones cierra la admisión y espera hasta 30 s por defecto para drenar su cola. Si vence la espera, interrumpe los trabajos y registra los pendientes abandonados. El correo de autenticación tiene un ejecutor y ciclo de cierre propios, también sin cola persistente.
 
 Un reinicio pierde las sesiones activas y puede perder trabajos pendientes. La recuperación de invitaciones omitidas es manual y está sujeta a cuotas. Se mantiene una instancia y se acepta una interrupción temporal durante los despliegues.
 
@@ -123,7 +123,27 @@ El log de acceso de NGINX envía a stdout hora, estado, tamaño y duración. Omi
 | `GET http://127.0.0.1:8080/config/mapbox.json` | Disponibilidad HTTP del fichero runtime. Un `404` hace fallar esta comprobación aun cuando `/healthz` devuelva `200`. |
 | Validación de Angular | Comprueba efectivamente el contenido JSON y el esquema antes de arrancar. Un fichero inválido puede pasar las dos lecturas HTTP. |
 
-CI verificó el applet `busybox wget` y las dos lecturas con el montaje sintético. Se propone ejecutarlas dentro del contenedor mediante `busybox wget -q -O /dev/null`, con intervalo de 30 s, timeout de 3 s, periodo inicial de 10 s y 3 reintentos. Queda por verificar el comportamiento de Compose con los montajes reales. Las sondas no dependen de backend, Atlas, Mailjet ni Mapbox. Los límites iniciales propuestos para una instancia son 256 MiB y 0,5 vCPU.
+CI verificó el applet `busybox wget` y las dos lecturas con el montaje sintético. La [sonda operativa de Compose](#salud-de-compose) comprueba solo `/healthz`. La disponibilidad y la validez del runtime se comprueban por separado. Estas comprobaciones son independientes de backend, Atlas, Mailjet y Mapbox.
+
+## Recursos y parada en Compose
+
+| Servicio | Memoria máxima | CPU máxima | Reinicio | Señal | Gracia de parada |
+| --- | --- | --- | --- | --- | --- |
+| `backend` | 3 GiB | 2 vCPU | `unless-stopped` | `SIGTERM` | 90 s |
+| `frontend` | 256 MiB | 0,5 vCPU | `unless-stopped` | `SIGQUIT` | 30 s |
+
+Los límites se aplican mediante `mem_limit` y `cpus`. Son valores iniciales, ajustables según las métricas reales. Los servicios heredan la política de logs del [motor Docker](server-setup.md#4-docker), con driver `local`, rotación de 20 MB y un máximo de cinco archivos.
+
+## Salud de Compose
+
+Los health checks operativos están definidos explícitamente en [compose.yaml](../compose.yaml). Los Dockerfiles de las revisiones publicadas carecen de una sonda de aplicación y los smoke tests ejecutaron sus propias comprobaciones.
+
+| Servicio | Comprobación operativa | Intervalo | Timeout | Reintentos | Periodo inicial |
+| --- | --- | --- | --- | --- | --- |
+| `backend` | Bash y `/dev/tcp` envían una petición HTTP sencilla a `127.0.0.1:8080/actuator/health`. Se exige HTTP 200 y se ignora el cuerpo. | 30 s | 5 s | 3 | 60 s |
+| `frontend` | `busybox wget` requiere una respuesta HTTP satisfactoria de `127.0.0.1:8080/healthz`. | 30 s | 3 s | 3 | 10 s |
+
+Compose convierte `$$` en un dólar literal para que Bash expanda sus variables dentro del contenedor. Las sondas usan loopback y quedan pendientes de validación real en el VPS. `unless-stopped` responde a la salida del proceso y no añade reinicios por estado `unhealthy`.
 
 ## Integración con Caddy
 

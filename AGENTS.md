@@ -24,3 +24,4 @@ Este repositorio contiene la documentación, la configuración, la seguridad, el
 - Separar configuración y secretos. Validar temprano la configuración obligatoria. Mantener los secretos fuera de Git, imágenes, documentación, logs y recursos que recibe el navegador.
 - Ejecutar las imágenes con usuarios no privilegiados siempre que sea posible y limitar la exposición pública a los servicios imprescindibles.
 - Mantener en `versions.env` únicamente las referencias por digest de las imágenes de aplicación aprobadas. Contrastar cada cambio con el cierre del pipeline, la visibilidad privada y la compatibilidad de la combinación. La selección de versiones y su despliegue requieren aprobación.
+- Resolver Compose con `--env-file versions.env` y contrastar las imágenes efectivas con las referencias aprobadas. Mantener los ficheros efectivos de configuración fuera de Git y los puertos de aplicación sin publicar directamente.
