@@ -65,6 +65,33 @@ services:
     networks:
       - internal
 
+  caddy:
+    image: "${CADDY_IMAGE:?Defina CADDY_IMAGE en versions.env}"
+    platform: linux/amd64
+    user: "10002:10002"
+    profiles:
+      - public
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - type: bind
+        source: ./caddy/Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 256m
+    cpus: 0.5
+    restart: unless-stopped
+    stop_grace_period: 30s
+    networks:
+      internal: {}
+      egress:
+        gw_priority: 1
+
 networks:
   internal:
     name: gtog_internal
@@ -73,3 +100,7 @@ networks:
   egress:
     name: gtog_egress
     driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -9,7 +9,7 @@ Cada despliegue combina los digests aprobados con la configuración del entorno.
 | Backend | [Plantilla de producción](../config/backend/application.properties.example). Completar en el fichero efectivo las propiedades de base de datos, URL, origen, remitente y credenciales. La URI de Atlas y las credenciales SMTP se escriben directamente en el fichero, sin pasarlas como variables del contenedor. |
 | Frontend | [Plantilla runtime](../config/frontend/runtime.json.example). El fichero efectivo es público por diseño. El JSON mínimo arranca Angular con la cartografía desactivada. |
 | Entorno | Compose selecciona `prod`. Alinear base de datos, usuario de Atlas, URL, origen CORS, correo y JSON con producción. Mantener separados datos, credenciales y permisos de otros entornos. |
-| Imágenes | [versions.env](../versions.env) selecciona las dos imágenes por digest. La etiqueta de revisión forma parte de la evidencia de publicación. Promover el mismo digest validado entre entornos. |
+| Imágenes | [versions.env](../versions.env) selecciona por digest las imágenes de aplicación y Caddy. Promover los mismos digests validados entre entornos. |
 | GHCR | Credencial de lectura dedicada al VPS y custodiada por el [cliente Docker](security.md#acceso-privado-a-ghcr). Queda separada de los ficheros de aplicación. |
 
 ## Montajes de Compose
@@ -80,7 +80,7 @@ El marcador es deliberadamente inválido como token. Los secretos del backend y 
 
 ## Selección y cambio de versiones
 
-`versions.env` es un fichero versionado con dos asignaciones, `BACKEND_IMAGE` y `FRONTEND_IMAGE`. Los valores son referencias completas `ghcr.io/…@sha256:…`. El fichero acepta únicamente esas referencias, sin etiquetas mutables, credenciales ni configuración de aplicación. Caddy tendrá su propia selección en el bloque correspondiente. La interpolación requiere ambas variables con un valor no vacío. Las variables del entorno del proceso pueden prevalecer sobre `--env-file versions.env`. [Precedencia de la interpolación en Compose](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/#ways-to-set-variables-with-interpolation)
+`versions.env` contiene `BACKEND_IMAGE` y `FRONTEND_IMAGE` de GHCR y `CADDY_IMAGE` de Docker Hub, todas referencias por digest. El fichero queda reservado a esas referencias. La imagen de Caddy se contrasta con la plataforma y el registro oficial. Las variables del entorno del proceso pueden prevalecer sobre `--env-file versions.env`. Verificar los valores efectivos con el mismo contexto que se usará para operar. [Precedencia de la interpolación en Compose](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/#ways-to-set-variables-with-interpolation)
 
 1. Partir de una imagen validada y publicada por su repositorio de aplicación.
 2. Revisar la ejecución, el recibo, la revisión, el digest y los resultados de seguridad.
@@ -92,25 +92,67 @@ El marcador es deliberadamente inválido como token. Los secretos del backend y 
 
 Para descargar las imágenes, aplicar el [acceso privado a GHCR](security.md#acceso-privado-a-ghcr). El [procedimiento de rollback](disaster-recovery.md#rollback-de-la-combinación-de-imágenes) usa el historial de Git.
 
-## Validación y arranque previstos
+## Primer despliegue interno en OVH
 
-En un entorno autorizado y desde la raíz del repositorio, resolver primero el modelo con el mismo contexto que se usará para arrancar los servicios.
+Procedimiento futuro de 8.3.4.5, desde la raíz de la copia de despliegue en el VPS. Preparar los ficheros efectivos con `prod`, URL y origen `https://app.gtog.es`, y el runtime válido del frontend. Resolver en este bloque el acceso autenticado a Atlas, con TLS, la IP de salida del VPS y permisos sobre `gtog_prod`. Mantener Caddy detenido y las aplicaciones sin puertos publicados.
+
+Para impedir envíos SMTP reales en las primeras pruebas, usar los siguientes valores en el fichero efectivo del backend. El smoke test del backend publicado ya usó el host loopback y valores sintéticos no vacíos con `prod`. El contenedor debe carecer de un servicio SMTP en su propio loopback. Mantener los controles de autenticación y STARTTLS de la imagen.
+
+```properties
+spring.mail.host=127.0.0.1
+app.mail.from=fixture@example.invalid
+spring.mail.username=fixture-user
+spring.mail.password=fixture-password
+```
+
+Evitar acciones de registro, recuperación o invitaciones que intenten enviar mensajes. Antes de pasar a Mailjet, retirar la sobrescritura de host, suministrar credenciales autorizadas y revisar los flujos que generan correos, incluidos los trabajos de invitación pendientes. Conservar la URL definitiva desde la primera prueba.
+
+Verificar acceso privado a GHCR y descarga por digest. Resolver Compose con el perfil inactivo y revisar el modelo completo por separado sin activar contenedores.
 
 ```sh
 sudo -H docker --config /root/.docker --context default compose --env-file versions.env config --quiet
 sudo -H docker --config /root/.docker --context default compose --env-file versions.env config --images
+sudo -H docker --config /root/.docker --context default compose --env-file versions.env --profile public config --quiet
+sudo -H docker --config /root/.docker --context default compose --env-file versions.env --profile public config --images
 ```
 
-Comprobar que las dos referencias efectivas coinciden con `versions.env` y que el entorno del proceso carece de valores que las sustituyan. Antes de arrancar, preparar ambos ficheros, comprobar sus permisos para los UID de servicio y validar el acceso de lectura a GHCR. La configuración actual todavía requiere esos elementos y Caddy para constituir un despliegue completo de producción.
+Comparar las referencias resueltas con `versions.env`. Tras preparar ambos montajes, arrancar solo los servicios de aplicación.
 
 ```sh
-sudo -H docker --config /root/.docker --context default compose --env-file versions.env up -d
+sudo -H docker --config /root/.docker --context default compose --env-file versions.env up -d backend frontend
 ```
 
-La [matriz](deployment-validation.md) sigue las verificaciones reales de Compose y Docker Engine en el VPS.
+Comprobar directamente desde el VPS que Caddy sigue detenido y que los contenedores de aplicación carecen de publicaciones. Revisar la lectura de montajes sin exponer su contenido, estados y sondas, DNS interno y salida del backend hacia Atlas. Usar peticiones HTTP desde los contenedores, por ejemplo a `/healthz` en loopback del frontend y a `backend:8080/actuator/health` desde la red interna. Medir consumo y límites, revisar los logs y comprobar el apagado ordenado. Estas pruebas dejan pendientes HTTPS público, cookies de navegador, CSRF, Mapbox y navegación completa de Angular. Véase la [matriz de validación](deployment-validation.md).
 
-## Primer acceso privado
+## Persistencia y verificación de Caddy
 
-El perfil `prod` exige URL pública y origen CORS HTTPS y conserva las cookies seguras y CSRF. En 8.3.4.4 se decidirán la URL, el nombre usado por el navegador y la estrategia TLS de Caddy para acceder mediante túnel SSH. El recorrido debe respetar el mismo origen, HTTPS y las políticas de producción de sesión y CSRF.
+Caddy se ejecuta como `10002:10002`, con 256 MiB, 0,5 vCPU, `unless-stopped` y 30 s de parada. El Caddyfile se monta en `/etc/caddy/Caddyfile` en solo lectura y con `create_host_path: false`. Mantenerlo legible, por ejemplo con modo `0644`. La imagen oficial usa `XDG_DATA_HOME=/data`, `XDG_CONFIG_HOME=/config` y trae `cap_net_bind_service=+p` en el binario. Docker Engine en Linux habilita normalmente los puertos bajos dentro de su red bridge. Compose conserva el usuario no privilegiado y no añade `NET_BIND_SERVICE` ni ajustes de red del núcleo. Verificar la escucha efectiva al activar. [Dockerfile oficial](https://github.com/caddyserver/caddy-docker/blob/d322e6686bbce5622d98a04c84fadd43b5eb8c58/2.11/alpine/Dockerfile), [implementación OCI de Docker Engine](https://github.com/moby/moby/blob/master/daemon/oci_linux.go)
 
-Las invitaciones automáticas y otros correos pueden incluir la URL configurada y llegar a destinatarios reales. Antes de habilitar recorridos que envíen correo, acordar cómo evitar enlaces temporales y envíos involuntarios. Mantener los envíos fuera de las primeras pruebas hasta disponer de una estrategia controlada.
+El proyecto `gtog` crea los volúmenes `caddy_data` y `caddy_config`, con nombres efectivos `gtog_caddy_data` y `gtog_caddy_config`. `/data` conserva certificados, claves privadas y estado ACME. `/config` conserva el estado de configuración que Caddy pueda persistir. Antes del primer uso, inicializar como administrador la propiedad y modo de las raíces de ambos volúmenes nuevos. En una restauración, verificar también propietarios y permisos del contenido. [Rutas de Caddy](https://caddyserver.com/docs/conventions#file-locations)
+
+```sh
+sudo -H docker --config /root/.docker --context default compose --env-file versions.env run --rm --no-deps --user 0:0 --entrypoint /bin/sh caddy -ec '
+  chown 10002:10002 /data /config
+  chmod 0700 /data /config
+'
+sudo -H docker --config /root/.docker --context default compose --env-file versions.env run --rm --no-deps --entrypoint /bin/sh caddy -ec '
+  test -r /etc/caddy/Caddyfile
+  test -w /data
+  test -w /config
+  exec caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+'
+```
+
+Estos contenedores de una sola ejecución usan la imagen fijada y no publican puertos. El primero solo fija permisos. El segundo conserva el UID de servicio y valida el fichero sin arrancar el proxy. [Puertos de `compose run`](https://docs.docker.com/reference/cli/docker/compose/run/), [comando `caddy validate`](https://caddyserver.com/docs/command-line#caddy-validate)
+
+## Activación pública
+
+El perfil `public` previene arranques ordinarios accidentales. Seleccionar explícitamente `caddy` por nombre también activa su perfil, por lo que un `up caddy` publicaría los puertos. Un contenedor Caddy previamente activado también puede recuperarse por `unless-stopped`. Mantenerlo detenido hasta superar los [requisitos de exposición](security.md#requisitos-antes-de-activar-caddy) y obtener autorización expresa. [Selección explícita de servicios con perfil](https://docs.docker.com/compose/how-tos/profiles/#auto-starting-profiles-and-dependency-resolution)
+
+Comando futuro de activación, reservado al bloque autorizado.
+
+```sh
+sudo -H docker --config /root/.docker --context default compose --env-file versions.env --profile public up -d
+```
+
+Conservar los volúmenes al recrear contenedores. El [procedimiento de recuperación](disaster-recovery.md#persistencia-de-caddy) distingue su restauración del rollback de imágenes.

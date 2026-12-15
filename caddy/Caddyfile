@@ -1,0 +1,63 @@
+{
+	admin off
+	auto_https disable_redirects
+
+	servers {
+		protocols h1 h2
+	}
+
+	log {
+		output stderr
+		level WARN
+		exclude http.log.access http.log.error http.handlers.reverse_proxy
+		format filter {
+			wrap json
+			request delete
+			headers delete
+			resp_headers delete
+			uri delete
+		}
+	}
+}
+
+(reserved_paths) {
+	@reserved path /actuator /actuator/* /healthz /healthz/* /v3/api-docs /v3/api-docs/* /swagger-ui.html /swagger-ui.html/* /swagger-ui /swagger-ui/*
+	@reserved_variant path_regexp (?i)^/+(?:actuator|healthz|v3(?:;[^/]*)?/+api-docs|swagger-ui(?:[.]html)?)(?:[/;]|\x5c|$)
+}
+
+http://app.gtog.es {
+	import reserved_paths
+
+	route {
+		header X-Content-Type-Options nosniff
+		respond @reserved 404
+		respond @reserved_variant 404
+		redir https://app.gtog.es{uri} 308
+	}
+}
+
+app.gtog.es {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+
+	import reserved_paths
+	@api path /api /api/*
+
+	route {
+		header X-Content-Type-Options nosniff
+		respond @reserved 404
+		respond @reserved_variant 404
+
+		request_header -Forwarded
+		request_header -X-Forwarded-*
+		request_header -X-Real-IP
+		request_header -Client-IP
+		request_header -X-Client-IP
+		request_header -True-Client-IP
+		request_header -CF-Connecting-IP
+
+		reverse_proxy @api backend:8080
+		reverse_proxy frontend:8080
+	}
+}

@@ -16,20 +16,20 @@ Este documento recoge las decisiones aprobadas en 8.3.1 y los contratos consolid
 
 La Raspberry Pi queda descartada como servidor de producción en esta fase.
 
-## Topología de 8.3.4.2
+## Topología de Compose
 
-[compose.yaml](../compose.yaml) define el proyecto `gtog` y los servicios `backend` y `frontend`. Ambos escuchan en `8080/tcp` en sus contenedores y se resuelven por nombre de servicio en `gtog_internal`. El frontend arranca con independencia del backend.
+[compose.yaml](../compose.yaml) define el proyecto `gtog`. Backend y frontend escuchan en `8080/tcp` en sus contenedores y se resuelven por nombre de servicio en `gtog_internal`. El frontend arranca con independencia del backend. Caddy pertenece al perfil `public` y permanece detenido durante las primeras pruebas desde OVH.
 
 | Red bridge | Servicios | Alcance |
 | --- | --- | --- |
-| `gtog_internal` | `backend` y `frontend`. Caddy se incorporará en un bloque posterior. | Red interna sin salida directa a Internet. |
-| `gtog_egress` | `backend` | Ruta predeterminada del backend para Atlas y Mailjet. La red permite salida y carece de una lista de destinos permitidos propia. |
+| `gtog_internal` | `backend`, `frontend`, `caddy` | Red interna sin salida directa a Internet. |
+| `gtog_egress` | `backend`, `caddy` | Ruta predeterminada para Atlas y Mailjet desde backend y para la gestión de certificados desde Caddy. La red permite salida y carece de una lista de destinos permitidos propia. |
 
 `gw_priority: 1` selecciona la puerta de enlace de `gtog_egress`. La opción está soportada desde Compose 2.33.1 con Docker Engine 28.0 y el VPS tiene registradas versiones posteriores. Queda por comprobar la ruta efectiva. Mapbox se utiliza desde el navegador del usuario. [Referencia de la opción](https://docs.docker.com/reference/compose-file/container-spec/#gw_priority), [notas de Compose 2.33.1](https://github.com/docker/compose/releases/tag/v2.33.1)
 
 ## Arquitectura objetivo con Caddy
 
-Docker Compose gestionará tres contenedores. Caddy será el único punto de entrada público de las aplicaciones y el único que publique los puertos HTTP y HTTPS del host. Terminará TLS, gestionará los certificados y redirigirá HTTP a HTTPS. Habrá una instancia de NGINX con Angular y una de Spring Boot, ambas en `8080/tcp` interno y sin puertos publicados en el host. Se conserva el acceso SSH administrativo y la base de [preparación del VPS](server-setup.md).
+Docker Compose define una instancia de cada servicio. Al activarse, Caddy será el único punto de entrada público de las aplicaciones y publicará `80/tcp` y `443/tcp`. Terminará TLS, gestionará los certificados públicos y redirigirá el tráfico HTTP permitido a HTTPS. El origen definitivo es `https://app.gtog.es`. La landing permanece en el alojamiento OVH de `gtog.es` y `www.gtog.es`. Se conserva el acceso SSH administrativo y la base de [preparación del VPS](server-setup.md).
 
 El navegador usará un único origen. Caddy enviará `/api` y sus subrutas al backend conservando el path y las demás rutas de aplicación al frontend, incluida `/config/mapbox.json`. `/actuator/health` y `/healthz` serán internos. Caddy rechazará las peticiones públicas a rutas técnicas reservadas antes de aplicar el enrutamiento de Angular. Swagger y OpenAPI generado estarán deshabilitados en producción. Véanse el [contrato de integración](deployment-contracts.md#integración-con-caddy) y los [controles de exposición](security.md).
 
@@ -70,6 +70,6 @@ La configuración específica de cada entorno se monta en solo lectura, se valid
 
 | Repositorio | Implementado o disponible | Pendiente |
 | --- | --- | --- |
-| `gtog` | Código backend, configuración común, local y de pruebas, Dockerfile, validación de configuración, controles de seguridad de aplicación, contrato y pipeline de publicación validado. | Integración y controles de aplicación previstos en 8.3.6. |
+| `gtog` | Código backend, configuración común, local y de pruebas, Dockerfile, validación de configuración, controles de seguridad de aplicación, contrato y pipeline de publicación validado. | Integración y controles de seguridad previstos en 8.3.5. |
 | `gtog_app` | Código Angular, configuración local y visual, Dockerfile, configuración común de NGINX, carga y validación runtime, contrato y pipeline de publicación validado. | Comprobaciones integradas con Caddy y servicios externos. |
-| `gtog_infra` | Documentación de arquitectura, VPS y operación, contratos, referencias por digest y definición Compose de aplicaciones, redes, montajes y límites. | Configuración efectiva, secretos, Caddy, automatización, monitorización, recuperación y validaciones en el VPS. |
+| `gtog_infra` | Documentación de arquitectura, VPS y operación, contratos, referencias por digest, Compose y Caddyfile. | Configuración efectiva, secretos, automatización, monitorización, recuperación y validaciones en el VPS. |

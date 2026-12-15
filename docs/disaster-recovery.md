@@ -53,3 +53,9 @@ Recuperar un digest por sí solo no garantiza un rollback funcional. Si cambió 
 Git permite recuperar las plantillas y las referencias de imagen, pero los ficheros efectivos solo existen en el VPS. Una recuperación debe recrearlos desde las plantillas y restaurar valores desde una copia segura o regenerar credenciales con cada proveedor. Mantener el acceso a la recuperación limitado a operadores autorizados. Las copias que contengan secretos deben estar cifradas, protegidas y fuera del repositorio. El backup estándar de OVH debe evaluarse por alcance, confidencialidad y restauración antes de contar con él para este procedimiento.
 
 Restaurar los [propietarios y modos](configuration.md#montajes-de-compose) y aplicar la [rotación o revocación](configuration.md#actualización-y-rotación) si hay dudas sobre el origen de una copia. Recuperar el acceso a GHCR con una credencial de lectura dedicada según el [procedimiento de autenticación](security.md#acceso-privado-a-ghcr). Comprobar la lectura de los montajes, el funcionamiento de los servicios y la posibilidad de revocar y regenerar credenciales durante el ensayo de recuperación de 8.3.9.
+
+## Persistencia de Caddy
+
+Conservar los volúmenes `caddy_data` y `caddy_config` durante las recreaciones y los rollbacks ordinarios. `docker compose down -v` los elimina y puede obligar a reemitir certificados, perder estado de ACME y topar con límites de la CA. Si se respaldan, cifrar las copias y restringir el acceso, en especial a `caddy_data`, que contiene claves privadas.
+
+Verificar que los volúmenes restaurados corresponden al despliegue y que Caddy puede leerlos y escribirlos como `10002:10002`. Si se pierde el estado o se sospecha que una clave quedó expuesta, revisar revocación y reemisión antes de reactivar el proxy. Mantener las claves fuera de Git y verificar la restauración en 8.3.9.
