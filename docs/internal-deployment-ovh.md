@@ -70,3 +70,27 @@ Desde frontend, el nombre de servicio `backend` resolvió en la red interna. La 
 El propietario confirmó el rearranque de ambos servicios tras detenerlos y volverlos a iniciar. Siguen pendientes los códigos de salida, los tiempos de parada, los indicadores de OOM y los logs de apagado ordenado.
 
 Al finalizar, backend y frontend operaban internamente y Caddy permanecía detenido. UFW seguía activo y SSH fue la única escucha externa observada. Los puertos de aplicación siguieron sin publicarse, DNS conservó su configuración, SMTP seguía en modo sintético y Mapbox estaba desactivado.
+
+## Validación de integración interna
+
+El propietario dio por cerrado **8.3.4.6** el **15 de diciembre de 2026**, con alcance limitado a las comprobaciones imprescindibles y apoyado en las pruebas automatizadas y las evidencias del primer despliegue.
+
+El propietario confirmó las cinco colecciones esperadas en `gtog_prod`.
+
+- `events`
+- `responses`
+- `event_comments`
+- `users`
+- `auth_tokens`
+
+Codex Backend identificó el inventario de índices en el código y su inicialización con `MongoTemplate` al recibir `ApplicationReadyEvent`. La verificación individual de los índices efectivos en Atlas queda pendiente.
+
+| Petición sin autenticación desde `gtog-frontend-1` hacia `backend:8080` | Resultado |
+| --- | --- |
+| `GET /api/auth/me` | HTTP 401 |
+| `GET /api/events` | HTTP 401 |
+| `GET /api/participations` | HTTP 401 |
+
+Las tres respuestas acreditan disponibilidad de la API, comunicación interna y rechazo del acceso anónimo a esas rutas. No se crearon datos funcionales de prueba ni se enviaron correos. La [matriz](deployment-validation.md) conserva los ensayos diferidos.
+
+Backend y frontend siguen operativos internamente en OVH con las imágenes originales. Caddy permanece detenido, los puertos de aplicación siguen sin publicarse y DNS conserva su configuración. SMTP continúa en modo sintético y Mapbox está desactivado.
