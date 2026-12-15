@@ -1,6 +1,6 @@
 # Arquitectura de producción
 
-Este documento recoge las decisiones aprobadas en 8.3.1 y los contratos consolidados en 8.3.3.3. El VPS está preparado. La topología de aplicación es el objetivo de 8.3.4 y su despliegue está pendiente.
+Este documento recoge las decisiones aprobadas en 8.3.1 y los contratos consolidados en 8.3.3.3. El [primer despliegue interno](internal-deployment-ovh.md) dejó backend y frontend operativos. La exposición pública sigue pendiente.
 
 ## Infraestructura
 
@@ -9,7 +9,7 @@ Este documento recoge las decisiones aprobadas en 8.3.1 y los contratos consolid
 | Proveedor y ubicación | OVHcloud, Londres, Reino Unido |
 | Servidor | VPS-3 2027, hostname `gtog-prod` |
 | Capacidad contratada | 6 vCores, 12 GB de RAM, 100 GB NVMe |
-| Arquitectura y sistema | AMD64, Debian GNU/Linux 13.6 (Trixie) |
+| Arquitectura y sistema | `linux/amd64`, Debian GNU/Linux 13.8 (Trixie) observado el 15 de diciembre de 2026. |
 | Kernel verificado | `6.12.121+deb13-cloud-amd64` |
 | Reloj | UTC, NTP activo |
 | Backup del proveedor | Backup automático estándar incluido. Alcance y recuperación pendientes de verificar. |
@@ -18,12 +18,12 @@ La Raspberry Pi queda descartada como servidor de producción en esta fase.
 
 ## Topología de Compose
 
-[compose.yaml](../compose.yaml) define el proyecto `gtog`. Backend y frontend escuchan en `8080/tcp` en sus contenedores y se resuelven por nombre de servicio en `gtog_internal`. El frontend arranca con independencia del backend. Caddy pertenece al perfil `public` y permanece detenido durante las primeras pruebas desde OVH.
+[compose.yaml](../compose.yaml) define el proyecto `gtog`, desplegado internamente en `/opt/gtog`. Backend y frontend escuchan en `8080/tcp` en sus contenedores. El primer despliegue verificó la resolución de `backend` desde el frontend en `gtog_internal`. El frontend arranca con independencia del backend. Caddy pertenece al perfil `public` y permanece detenido.
 
-| Red bridge | Servicios | Alcance |
+| Red bridge | Servicios en el despliegue interno | Alcance previsto |
 | --- | --- | --- |
-| `gtog_internal` | `backend`, `frontend`, `caddy` | Red interna sin salida directa a Internet. |
-| `gtog_egress` | `backend`, `caddy` | Ruta predeterminada para Atlas y Mailjet desde backend y para la gestión de certificados desde Caddy. La red permite salida y carece de una lista de destinos permitidos propia. |
+| `gtog_internal` | `backend`, `frontend` | Red interna sin salida directa a Internet. Caddy se conecta al activarse. |
+| `gtog_egress` | `backend` | Salida para Atlas y Mailjet desde backend y para la gestión de certificados desde Caddy al activarse. La red carece de una lista de destinos permitidos propia. |
 
 `gw_priority: 1` selecciona la puerta de enlace de `gtog_egress`. La opción está soportada desde Compose 2.33.1 con Docker Engine 28.0 y el VPS tiene registradas versiones posteriores. Queda por comprobar la ruta efectiva. Mapbox se utiliza desde el navegador del usuario. [Referencia de la opción](https://docs.docker.com/reference/compose-file/container-spec/#gw_priority), [notas de Compose 2.33.1](https://github.com/docker/compose/releases/tag/v2.33.1)
 

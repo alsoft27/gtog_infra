@@ -203,7 +203,7 @@ openssl s_client -starttls smtp -connect in-v3.mailjet.com:587 \
   -verify_return_error -tls1_3 -crlf
 ```
 
-El propietario confirmó STARTTLS y TLS 1.3, con certificado y hostname válidos. La respuesta SMTP incluyó `250 CHUNKING`. Quedan pendientes las pruebas de Atlas y Mailjet desde el contenedor del backend, la autenticación real y la validación funcional.
+El propietario confirmó STARTTLS y TLS 1.3, con certificado y hostname válidos. La respuesta SMTP incluyó `250 CHUNKING`. El [primer despliegue](internal-deployment-ovh.md#atlas) acreditó la autenticación de Atlas desde el contenedor del backend. Quedan pendientes las comprobaciones funcionales de Atlas y la conexión autenticada a Mailjet desde el contenedor.
 
 ## 6. Estado al finalizar
 
@@ -229,3 +229,17 @@ sudo ufw status verbose
 ```
 
 El propietario aprobó el cierre del bloque 8.3.2 el 14 de diciembre de 2026, según el [plan de producción](roadmap.md). Las observaciones y las validaciones pendientes de esta guía siguen abiertas.
+
+## 7. Estado durante el primer despliegue interno
+
+Las salidas del 15 de diciembre de 2026 comunicadas por el propietario para el [primer despliegue interno](internal-deployment-ovh.md) reflejan este estado.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Hostname y plataforma | `gtog-prod`, `linux/amd64` |
+| Sistema y kernel | Debian GNU/Linux 13.8 (Trixie), `6.12.121+deb13-cloud-amd64` |
+| Motor y Compose | Docker Engine 29.10.2, Docker Compose 5.8.1 |
+| Recursos | 6 vCPU, 11 GiB de memoria visible y 93 GiB de disco disponibles antes de desplegar |
+| Systemd y firewall | Cero servicios fallidos. UFW activo, solo SSH permitido en IPv4 e IPv6. |
+
+Se observó el paso de Debian 13.6 a 13.8 desde la preparación inicial. La causa queda sin confirmar porque el historial de `unattended-upgrades` sigue sin consultarse.

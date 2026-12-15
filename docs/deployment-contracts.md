@@ -156,7 +156,7 @@ Los health checks operativos están definidos explícitamente en [compose.yaml](
 | `backend` | Bash y `/dev/tcp` envían una petición HTTP sencilla a `127.0.0.1:8080/actuator/health`. Se exige HTTP 200 y se ignora el cuerpo. | 30 s | 5 s | 3 | 60 s |
 | `frontend` | `busybox wget` requiere una respuesta HTTP satisfactoria de `127.0.0.1:8080/healthz`. | 30 s | 3 s | 3 | 10 s |
 
-Compose convierte `$$` en un dólar literal para que Bash expanda sus variables dentro del contenedor. Las sondas usan loopback y quedan pendientes de validación real en el VPS. `unless-stopped` responde a la salida del proceso y no añade reinicios por estado `unhealthy`.
+Compose convierte `$$` en un dólar literal para que Bash expanda sus variables dentro del contenedor. El [primer despliegue interno](internal-deployment-ovh.md#arranque-y-recursos) observó ambos contenedores `healthy`. Quedan por comprobar las sondas ante fallos de dependencias y montajes. `unless-stopped` responde a la salida del proceso y no añade reinicios por estado `unhealthy`.
 
 ## Imagen de Caddy
 
@@ -170,7 +170,7 @@ La versión incluye correcciones del proyecto sobre FastCGI, combinación de pol
 
 Caddy usa el dominio definitivo, gestión automática de certificados públicos y TLS 1.2–1.3. La redirección HTTP se declara de forma explícita para aplicar el 404 antes del 308. La API administrativa queda deshabilitada y los protocolos HTTP se limitan a HTTP/1.1 y HTTP/2. [HTTPS automático](https://caddyserver.com/docs/automatic-https), [opciones globales](https://caddyserver.com/docs/caddyfile/options)
 
-El servicio prescinde de una sonda Docker para Caddy. Con la API administrativa deshabilitada, una sonda HTTP de disponibilidad requeriría una ruta artificial o dependería de TLS público o de los upstreams. `caddy validate` verifica la configuración sin servir tráfico. Comprobar por separado el estado del proceso, la salud de las aplicaciones y, cuando se autorice, la disponibilidad pública y el enrutamiento HTTPS. Los controles de cabeceras y logs figuran en [seguridad](security.md#integración-con-caddy).
+El servicio prescinde de una sonda Docker para Caddy. Con la API administrativa deshabilitada, una sonda HTTP de disponibilidad requeriría una ruta artificial o dependería de TLS público o de los upstreams. El propietario confirmó que `caddy validate` pasó en el VPS sin publicar puertos. Siguen pendientes el arranque del proxy, la disponibilidad pública y el enrutamiento HTTPS. Los controles de cabeceras y logs figuran en [seguridad](security.md#integración-con-caddy).
 
 ## Correcciones documentales pendientes en origen
 

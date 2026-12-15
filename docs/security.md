@@ -2,7 +2,7 @@
 
 ## Controles aplicados
 
-El propietario verificó el acceso SSH mediante claves ED25519, la deshabilitación del acceso directo de root y de las autenticaciones por contraseña y teclado interactivo, las actualizaciones automáticas de seguridad sin reinicios automáticos y LLMNR deshabilitado. UFW está activo para IPv4 e IPv6 y la única escucha TCP pública comunicada es SSH.
+El propietario verificó el acceso SSH mediante claves ED25519, la deshabilitación del acceso directo de root y de las autenticaciones por contraseña y teclado interactivo, las actualizaciones automáticas de seguridad sin reinicios automáticos y LLMNR deshabilitado. Al finalizar el [primer despliegue interno](internal-deployment-ovh.md#rearranque-y-estado-final), UFW seguía activo para IPv4 e IPv6 y SSH fue la única escucha externa observada. Caddy permaneció detenido y las aplicaciones carecían de puertos publicados.
 
 Docker se administra con sudo, sin acceso remoto al daemon y con rotación local de logs. Se conserva el sudo sin contraseña de la imagen cloud para `debian`. La pérdida de control de una clave administrativa autorizada comprometería el control del VPS. La [preparación del VPS](server-setup.md) recoge los valores efectivos y la [guía de recuperación](disaster-recovery.md) cubre el respaldo y la revocación.
 
@@ -11,7 +11,7 @@ Docker se administra con sudo, sin acceso remoto al daemon y con rotación local
 | Riesgo u observación | Validación pendiente |
 | --- | --- |
 | Docker puede publicar puertos eludiendo determinadas reglas de UFW. Un puerto publicado puede ser accesible por IP aunque falte el registro DNS. | Validar una política de firewall compatible con Docker y comprobar el alcance IPv4 e IPv6. Mantener Caddy detenido y los puertos 80 y 443 cerrados hasta que se autorice la exposición. |
-| Las comprobaciones de Atlas y Mailjet solo cubren DNS o conectividad y TLS desde el host, según el servicio. | Probar desde el backend en contenedor la autenticación real y el funcionamiento de ambos servicios. |
+| Atlas ya conecta desde el backend, con acceso limitado a `gtog_prod`. Mailjet sigue en modo sintético en el contenedor. | Comprobar colecciones, índices y transacciones en Atlas. Validar la autenticación y el envío controlado con Mailjet en su bloque. |
 | La recuperación mediante respaldo SSH, KVM y backup del VPS carece de ensayo completo comunicado. | Validar los procedimientos de [recuperación](disaster-recovery.md). |
 | La entrada del hostname original de OVH aparece duplicada en `/etc/hosts`. | Mantener la observación abierta. El origen sigue sin confirmar y el propietario la considera no bloqueante. |
 
@@ -94,4 +94,4 @@ sudo -H docker --config /root/.docker --context default pull '<REFERENCIA_FRONTE
 
 Para renovar, emitir un reemplazo con alcance y caducidad definidos, repetir el login, comprobar ambas descargas por digest y revocar el PAT anterior en GitHub. Ante sospecha de exposición, revocar de inmediato y retirar la credencial del cliente Docker antes de volver a autenticar. Para retirar el acceso del cliente, ejecutar `sudo -H docker --config /root/.docker --context default logout ghcr.io`. El cierre de sesión local y la revocación en GitHub son acciones independientes.
 
-Quedan pendientes la descarga autenticada desde el VPS con los permisos mínimos y la denegación anónima para ambos paquetes. Verificar DNS y salida HTTPS hacia el registro. Probar la denegación con un cliente sin credenciales ni helper que pueda aportarlas, distinguiendo un rechazo del registro de una referencia incorrecta o una caída de red. El HTTP 404 de la página web anónima del backend acredita únicamente esa consulta web.
+En 8.3.4.5 se verificaron el login, los permisos locales de Docker y la descarga autenticada por digest. El propietario confirmó la denegación anónima para ambos paquetes. El HTTP 404 de la página web anónima del backend era una evidencia distinta. Conservar como tareas operativas la renovación y la revocación del PAT. Véase el [registro del despliegue](internal-deployment-ovh.md#ghcr-imágenes-y-compose).

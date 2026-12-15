@@ -25,7 +25,7 @@ Los directorios `config`, `config/backend` y `config/frontend` son `root:root` c
 
 ## Preparación en el VPS
 
-Ejecutar desde la raíz de la copia de despliegue autorizada. La copia inicial aborta si ya existe un destino. Para cambios posteriores usar el procedimiento de rotación.
+Ejecutar desde `/opt/gtog`, el directorio de despliegue del VPS. La copia inicial aborta si ya existe un destino. Para cambios posteriores usar el procedimiento de rotación.
 
 ```sh
 sudo install -d -o root -g root -m 0700 -- config config/backend config/frontend
@@ -92,9 +92,21 @@ El marcador es deliberadamente inválido como token. Los secretos del backend y 
 
 Para descargar las imágenes, aplicar el [acceso privado a GHCR](security.md#acceso-privado-a-ghcr). El [procedimiento de rollback](disaster-recovery.md#rollback-de-la-combinación-de-imágenes) usa el historial de Git.
 
+## Transferencia de los archivos versionados
+
+En el [primer despliegue](internal-deployment-ovh.md#transferencia-y-configuración-efectiva) se transfirieron mediante `git archive` y SSH solo los cinco archivos versionados necesarios. Para futuras transferencias, preparar el directorio de destino y los directorios de configuración con los modos del [montaje](#montajes-de-compose). Desde el repositorio local, usar la revisión aprobada y conservar los metadatos de los directorios existentes al extraer.
+
+```sh
+git archive --format=tar '<REVISION_INFRA_APROBADA>' -- compose.yaml versions.env \
+  caddy/Caddyfile config/backend/application.properties.example config/frontend/runtime.json.example |
+  ssh 'debian@<IP_VPS>' 'sudo tar -xf - -C /opt/gtog --no-overwrite-dir --no-same-owner'
+```
+
+Comparar las SHA-256 de los cinco archivos en ambos extremos. Comprobar propietarios y modos tras extraer y restablecer `root:root` y `0700` en los directorios de configuración si fuera necesario. En el primer despliegue, `tar` sobrescribió los modos iniciales y hubo que corregirlos. Los ficheros efectivos, la configuración privada del cliente Docker y los volúmenes quedan fuera del archivo de transferencia.
+
 ## Primer despliegue interno en OVH
 
-Procedimiento futuro de 8.3.4.5, desde la raíz de la copia de despliegue en el VPS. Preparar los ficheros efectivos con `prod`, URL y origen `https://app.gtog.es`, y el runtime válido del frontend. Resolver en este bloque el acceso autenticado a Atlas, con TLS, la IP de salida del VPS y permisos sobre `gtog_prod`. Mantener Caddy detenido y las aplicaciones sin puertos publicados.
+Procedimiento aplicado en 8.3.4.5, desde `/opt/gtog`. Preparar los ficheros efectivos con `prod`, URL y origen `https://app.gtog.es`, y el runtime mínimo del frontend. Verificar acceso autenticado a Atlas con TLS, la IP de salida autorizada y permisos sobre `gtog_prod`. Mantener Caddy detenido y las aplicaciones sin puertos publicados.
 
 Para impedir envíos SMTP reales en las primeras pruebas, usar los siguientes valores en el fichero efectivo del backend. El smoke test del backend publicado ya usó el host loopback y valores sintéticos no vacíos con `prod`. El contenedor debe carecer de un servicio SMTP en su propio loopback. Mantener los controles de autenticación y STARTTLS de la imagen.
 
@@ -116,13 +128,13 @@ sudo -H docker --config /root/.docker --context default compose --env-file versi
 sudo -H docker --config /root/.docker --context default compose --env-file versions.env --profile public config --images
 ```
 
-Comparar las referencias resueltas con `versions.env`. Tras preparar ambos montajes, arrancar solo los servicios de aplicación.
+Comparar las referencias resueltas con `versions.env`. Tras descargar y verificar los digests y preparar ambos montajes, arrancar solo los servicios de aplicación. Los flags usados en el VPS impiden construir imágenes o descargar otras durante el arranque.
 
 ```sh
-sudo -H docker --config /root/.docker --context default compose --env-file versions.env up -d backend frontend
+sudo -H docker --config /root/.docker --context default compose --env-file versions.env up -d --no-build --pull never backend frontend
 ```
 
-Comprobar directamente desde el VPS que Caddy sigue detenido y que los contenedores de aplicación carecen de publicaciones. Revisar la lectura de montajes sin exponer su contenido, estados y sondas, DNS interno y salida del backend hacia Atlas. Usar peticiones HTTP desde los contenedores, por ejemplo a `/healthz` en loopback del frontend y a `backend:8080/actuator/health` desde la red interna. Medir consumo y límites, revisar los logs y comprobar el apagado ordenado. Estas pruebas dejan pendientes HTTPS público, cookies de navegador, CSRF, Mapbox y navegación completa de Angular. Véase la [matriz de validación](deployment-validation.md).
+Comprobar directamente desde el VPS que Caddy sigue detenido y que los contenedores de aplicación carecen de publicaciones. Revisar lectura de montajes sin exponer contenido, estados y sondas, DNS interno y salida del backend hacia Atlas. Usar peticiones HTTP desde los contenedores, por ejemplo a `/healthz` en loopback del frontend y a `backend:8080/actuator/health` desde la red interna. Registrar recursos observados y revisar los logs. El propietario comprobó el rearranque mediante `stop` y `start` de ambos servicios. El [registro](internal-deployment-ovh.md) recoge los resultados, y la [matriz](deployment-validation.md) mantiene pendientes el detalle del apagado ordenado y la validación en navegador, entre otras comprobaciones.
 
 ## Persistencia y verificación de Caddy
 

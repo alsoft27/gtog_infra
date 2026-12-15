@@ -54,6 +54,8 @@ Git permite recuperar las plantillas y las referencias de imagen, pero los fiche
 
 Restaurar los [propietarios y modos](configuration.md#montajes-de-compose) y aplicar la [rotación o revocación](configuration.md#actualización-y-rotación) si hay dudas sobre el origen de una copia. Recuperar el acceso a GHCR con una credencial de lectura dedicada según el [procedimiento de autenticación](security.md#acceso-privado-a-ghcr). Comprobar la lectura de los montajes, el funcionamiento de los servicios y la posibilidad de revocar y regenerar credenciales durante el ensayo de recuperación de 8.3.9.
 
+El [rearranque confirmado en 8.3.4.5](internal-deployment-ovh.md#rearranque-y-estado-final) cubre los dos servicios existentes. Los ensayos de restauración y rollback siguen pendientes.
+
 ## Persistencia de Caddy
 
 Conservar los volúmenes `caddy_data` y `caddy_config` durante las recreaciones y los rollbacks ordinarios. `docker compose down -v` los elimina y puede obligar a reemitir certificados, perder estado de ACME y topar con límites de la CA. Si se respaldan, cifrar las copias y restringir el acceso, en especial a `caddy_data`, que contiene claves privadas.

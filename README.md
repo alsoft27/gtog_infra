@@ -2,11 +2,11 @@
 
 Repositorio de infraestructura, configuración de producción, seguridad, despliegue y operación de GTog, una aplicación de organización de eventos. El MVP funcional está cerrado y validado. El propietario aprobó el cierre del bloque 8.3.2 el 14 de diciembre de 2026 y el cierre documental de 8.3.3.3.
 
-Los pipelines de 8.3.4.1 publicaron ambas imágenes privadas en GHCR. [compose.yaml](compose.yaml) define backend, frontend y Caddy para `https://app.gtog.es`. Caddy se reserva para el perfil `public`. El siguiente bloque es **8.3.4.5 — Despliegue y pruebas internas en OVH**, con backend y frontend como únicos servicios activos.
+El [primer despliegue interno en OVH](docs/internal-deployment-ovh.md) se completó el 15 de diciembre de 2026. Backend y frontend operan en `/opt/gtog` sin puertos publicados y Caddy sigue detenido. El siguiente bloque es **8.3.4.6 — Validación de integración interna**.
 
 La aplicación se alojará en el VPS de OVHcloud. `gtog.es` y `www.gtog.es` conservan la landing del alojamiento web. Las tres imágenes están fijadas por digest en [versions.env](versions.env) y el proxy está definido en [caddy/Caddyfile](caddy/Caddyfile).
 
-El primer arranque requiere los dos ficheros efectivos, acceso autenticado a GHCR y Atlas operativo. Las comprobaciones de Compose y Caddy en el VPS siguen pendientes. Véase el [procedimiento de pruebas internas](docs/configuration.md#primer-despliegue-interno-en-ovh).
+Compose y Caddyfile ya se validaron en el VPS, este último sin arrancar el proxy. Las comprobaciones funcionales internas y las condiciones para la exposición pública siguen en la [matriz de validación](docs/deployment-validation.md).
 
 El backend se mantiene en `gtog` y el frontend en `gtog_app`. Las referencias consolidadas y el estado de la publicación se recogen en el [plan de producción](docs/roadmap.md).
 
@@ -19,6 +19,7 @@ El backend se mantiene en `gtog` y el frontend en `gtog_app`. Las referencias co
 | [docs/deployment-contracts.md](docs/deployment-contracts.md) | Contratos de las aplicaciones y evidencia de publicación en GHCR. |
 | [docs/configuration.md](docs/configuration.md) | Plantillas, preparación en el VPS, permisos y rotación. |
 | [docs/deployment-validation.md](docs/deployment-validation.md) | Validaciones pendientes, evidencia y requisitos de publicación. |
+| [docs/internal-deployment-ovh.md](docs/internal-deployment-ovh.md) | Evidencias y estado final del primer despliegue interno. |
 | [docs/server-setup.md](docs/server-setup.md) | Preparación del VPS y verificaciones comunicadas. |
 | [docs/disaster-recovery.md](docs/disaster-recovery.md) | Recuperación de acceso y estrategia de restauración pendiente de validar. |
 | [docs/security.md](docs/security.md) | Controles aplicados, riesgos y requisitos de producción. |
