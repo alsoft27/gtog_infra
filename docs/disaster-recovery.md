@@ -30,9 +30,9 @@ Procedimiento pendiente de ensayo. Aplicarlo desde una sesión administrativa de
 
 ## Consola KVM de OVH
 
-El acceso por consola y el rescate están pendientes de validación. Si fallan las dos claves o SSH deja de estar disponible, localizar el VPS `gtog-prod` en el panel autorizado de OVHcloud y abrir su consola KVM si está disponible para el servicio.
+El 16 de diciembre de 2026 el propietario confirmó que pudo iniciar sesión en la consola KVM del VPS `gtog-prod` con el usuario `debian` y obtener acceso administrativo, independientemente de SSH. Si fallan las dos claves o SSH deja de estar disponible, localizar el VPS en el panel autorizado de OVHcloud y abrir su consola KVM.
 
-La consola permite comprobar el arranque y la conectividad del huésped. Para modificar `authorized_keys`, corregir permisos o revisar la configuración de SSH se necesita un método de acceso local autorizado. Su disponibilidad en esta imagen cloud queda pendiente de confirmar. Si se consigue acceso local, validar la configuración de SSH con `sshd -t` y comprobar una sesión por clave desde el exterior antes de cerrar la consola.
+La consola permite comprobar el arranque y la conectividad del huésped. Con acceso local autorizado, revisar `authorized_keys`, los permisos o la configuración de SSH según el incidente. Después de una reparación, validar la configuración con `sshd -t` y comprobar una sesión por clave desde el exterior antes de cerrar la consola.
 
 Si la consola no permite iniciar sesión, comprobar en OVHcloud la disponibilidad del modo de rescate y sus requisitos. El procedimiento específico para arrancar en rescate, identificar y montar el sistema de archivos correcto, reparar el acceso de `debian` y volver al arranque normal deberá validarse antes de darlo por disponible. El [estado de SSH](server-setup.md#1-acceso-ssh) corresponde al servicio de red.
 
@@ -41,6 +41,8 @@ Si la consola no permite iniciar sesión, comprobar en OVHcloud la disponibilida
 El VPS incluye el backup automático estándar de OVH. Quedan pendientes el alcance, la retención, la disponibilidad de las copias y una prueba de restauración. El backup del VPS y la recuperación de datos en Atlas requieren comprobaciones independientes.
 
 En el bloque 8.3.9 se definirá qué recuperar, dónde se custodiarán los secretos necesarios, qué objetivos de tiempo y pérdida de datos se aceptarán y cómo se verificará la restauración. El ensayo futuro deberá cubrir la reconstrucción del VPS, el despliegue de una versión identificable, la recuperación de datos cuando corresponda y las comprobaciones de servicio. El rollback de versiones previsto en 8.3.8 se validará por separado de la restauración de infraestructura o datos. Véase el [plan de producción](roadmap.md).
+
+En 8.3.9 queda pendiente el ensayo operativo de [reversión y recuperación del firewall](docker-firewall.md#reversión). La comprobación de acceso administrativo por KVM proporciona una vía de recuperación para ese ensayo. El modo de rescate y la recuperación completa con la clave de respaldo siguen pendientes.
 
 ## Rollback de la combinación de imágenes
 

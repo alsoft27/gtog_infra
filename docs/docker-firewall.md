@@ -6,6 +6,22 @@ El propietario confirmó Debian 13.8, Docker Engine 29.10.2 y Compose 5.8.1. `en
 
 En ambas familias, `INPUT` y `FORWARD` tienen política `DROP`. `FORWARD` salta primero a `DOCKER-USER`, después a `DOCKER-FORWARD` y luego a las cadenas de UFW. `DOCKER-USER` estaba vacía y la cadena `DOCKER` de NAT carecía de reglas de publicación. Las redes de GTog son IPv4, con frontend solo en `gtog_internal` y backend también en `gtog_egress`. Ambos estaban saludables, con Caddy detenido y sin puertos de aplicación publicados. El forwarding observado fue IPv4=1 e IPv6=0.
 
+## Validación en OVH del 16 de diciembre de 2026
+
+El propietario instaló el script corregido y el drop-in, y verificó su integridad mediante SHA-256. Confirmó la aplicación correcta de la política cerrada en IPv4 e IPv6, la idempotencia mediante doble aplicación y las reglas efectivas en el orden esperado.
+
+UFW quedó activo con únicamente SSH autorizado. Se mantuvo la sesión SSH existente y se pudieron abrir conexiones nuevas. Se comprobó la comunicación interna entre contenedores, el estado `UP` del backend y de MongoDB Atlas y la respuesta `ok` del frontend. Ambos contenedores quedaron `healthy`, sin puertos de aplicación publicados. Caddy permaneció detenido y no se observaron servicios fallidos.
+
+La política persistió tras ejecutar `ufw reload`, reiniciar `docker.service` y reiniciar completamente el VPS. El propietario comunicó estos resultados del arranque en frío:
+
+| Comprobación | Finalización UTC | Resultado |
+| --- | --- | --- |
+| `ExecStartPre` | 13:14:59 | `apply closed` correcto en IPv4 e IPv6, `status=0`. |
+| `ExecStartPost` | 13:15:01 | `verify closed` correcto en IPv4 e IPv6, `status=0`. |
+| `docker.service` | — | `Result=success` y `ActiveState=active`. |
+
+Backend y frontend se recuperaron automáticamente y estaban saludables en la comprobación realizada aproximadamente un minuto después del arranque. El propietario aprobó el cierre de 8.3.5.1 con este alcance.
+
 ## Política cerrada
 
 UFW controla `INPUT`. La cadena `GTOG-INGRESS` se ejecuta al inicio de `DOCKER-USER` y devuelve al recorrido normal las conexiones establecidas y relacionadas. Descarta el resto del tráfico reenviado que entra por `ens3` y devuelve al recorrido normal el tráfico de las demás interfaces. Se mantienen SSH, las comunicaciones internas y la salida iniciada por los contenedores. El script no cambia el forwarding y no depende de las IP de los contenedores.
@@ -48,8 +64,8 @@ Realizar en una ventana autorizada. Mantener abierta una sesión SSH, confirmar 
    sudo systemctl show docker.service -p ExecStartPre -p ExecStartPost
    ```
 
-4. Confirmar una conexión SSH nueva, ausencia de puertos de aplicación publicados, salud de backend y frontend, comunicación interna y acceso del backend a Atlas. Confirmar desde un punto externo autorizado que únicamente SSH es accesible en IPv4 e IPv6. Con Caddy detenido, esta prueba acredita la exposición actual. La prueba negativa de una publicación accidental requiere un entorno aislado.
-5. Repetir `verify closed` y las comprobaciones operativas después de cada hito, primero `sudo ufw reload`, después un reinicio autorizado de Docker y por último un reinicio autorizado del VPS. Comprobar antes de continuar que SSH, el orden de los saltos y la salud de los servicios se mantienen. Si UFW elimina algún salto, mantener cerrada la exposición y revisar la integración antes de cerrar 8.3.5.1. No usar `ufw disable` ni acciones de vaciado de reglas para estas pruebas.
+4. Confirmar una conexión SSH nueva, ausencia de puertos de aplicación publicados, salud de backend y frontend, comunicación interna y acceso del backend a Atlas.
+5. Repetir `verify closed` y las comprobaciones operativas después de cada hito, primero `sudo ufw reload`, después un reinicio autorizado de Docker y por último un reinicio autorizado del VPS. Comprobar antes de continuar que SSH, el orden de los saltos y la salud de los servicios se mantienen. Si UFW elimina algún salto, mantener cerrada la exposición y revisar la integración. No usar `ufw disable` ni acciones de vaciado de reglas para estas pruebas.
 
 ## Reversión
 
@@ -89,4 +105,6 @@ Mantener Caddy detenido. Validar en una ventana autorizada, con acceso de recupe
 
 Los verbos de aplicación y verificación reciben el estado operativo. En 8.3.5.1 solo se admite `closed` y `public` falla antes de modificar reglas. En 8.3.7, previa autorización, se incorporará la política `public` al mismo mecanismo. Para DNAT se comprobarán los puertos originales con `conntrack`, la correspondencia TCP 80→80 y 443→443 y el bridge de destino de la publicación de Caddy. Para una publicación IPv6 a través de `docker-proxy`, decidir tras verificar el recorrido por `INPUT` qué aperturas de UFW hacen falta. No se prevé publicar UDP/443. El firewall filtra interfaces y puertos. La exclusividad de Caddy se verifica también en Compose y en los sockets del host. [Publicación de puertos](https://docs.docker.com/engine/network/port-publishing/)
 
-La revisión local incluyó sintaxis de shell y simulaciones sin iptables ni systemd. Las regresiones de arranque en frío se ejecutan con `python3 tests/test_docker_firewall.py -v`. Cubren UFW sin forwarding, creación de las cadenas antes de Docker, reutilización de los saltos, políticas permisivas, discrepancias del forwarding, serialización de conntrack y fallos parciales. La persistencia real, el encaminamiento efectivo y las comprobaciones externas siguen pendientes de validación.
+La revisión local incluyó sintaxis de shell y simulaciones sin iptables ni systemd. Las regresiones de arranque en frío se ejecutan con `python3 tests/test_docker_firewall.py -v`. Cubren UFW sin forwarding, creación de las cadenas antes de Docker, reutilización de los saltos, políticas permisivas, discrepancias del forwarding, serialización de conntrack y fallos parciales.
+
+En 8.3.5.4 quedan pendientes la verificación externa de exposición en IPv4 e IPv6 y la prueba de bloqueo de una publicación accidental en un entorno aislado. El ensayo operativo de reversión y recuperación del firewall queda en 8.3.9. [Matriz de validación](deployment-validation.md)

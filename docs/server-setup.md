@@ -120,7 +120,7 @@ sudo iptables -t nat -S
 sudo ip6tables -t nat -S
 ```
 
-Docker puede publicar puertos eludiendo determinadas reglas de UFW. La configuración actual no garantiza el aislamiento de futuros contenedores. El bloque 8.3.4 deberá verificar la política de exposición y filtrado. Antes de publicar GTog se probará la exposición desde fuera del VPS.
+Docker puede publicar puertos eludiendo determinadas reglas de UFW. El propietario verificó la [política cerrada de Docker y UFW](docker-firewall.md#validación-en-ovh-del-16-de-diciembre-de-2026) en 8.3.5.1. La comprobación de exposición desde fuera del VPS y la prueba aislada de publicación accidental quedan pendientes en 8.3.5.4. La apertura pública se reserva para 8.3.7.
 
 ## 4. Docker
 

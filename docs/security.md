@@ -4,15 +4,15 @@
 
 El propietario verificó el acceso SSH mediante claves ED25519, la deshabilitación del acceso directo de root y de las autenticaciones por contraseña y teclado interactivo, las actualizaciones automáticas de seguridad sin reinicios automáticos y LLMNR deshabilitado. Al finalizar el [primer despliegue interno](internal-deployment-ovh.md#rearranque-y-estado-final), UFW seguía activo para IPv4 e IPv6 y SSH fue la única escucha externa observada. Caddy permaneció detenido y las aplicaciones carecían de puertos publicados.
 
-Docker se administra con sudo, sin acceso remoto al daemon y con rotación local de logs. Se conserva el sudo sin contraseña de la imagen cloud para `debian`. La pérdida de control de una clave administrativa autorizada comprometería el control del VPS. La [preparación del VPS](server-setup.md) recoge los valores efectivos y la [guía de recuperación](disaster-recovery.md) cubre el respaldo y la revocación. El [firewall de Docker](docker-firewall.md) recoge el diagnóstico confirmado y el filtro cerrado implementado en el repositorio, pendiente de instalación y validación en OVH.
+Docker se administra con sudo, sin acceso remoto al daemon y con rotación local de logs. Se conserva el sudo sin contraseña de la imagen cloud para `debian`. La pérdida de control de una clave administrativa autorizada comprometería el control del VPS. La [preparación del VPS](server-setup.md) recoge los valores efectivos y la [guía de recuperación](disaster-recovery.md) cubre el respaldo y la revocación. El propietario confirmó que la [política cerrada del firewall de Docker](docker-firewall.md#validación-en-ovh-del-16-de-diciembre-de-2026) funciona en IPv4 e IPv6 y persiste tras recargar UFW, reiniciar Docker y reiniciar el VPS.
 
 ## Riesgos y validaciones abiertas
 
 | Riesgo u observación | Validación pendiente |
 | --- | --- |
-| Docker puede publicar puertos eludiendo determinadas reglas de UFW. Un puerto publicado puede ser accesible por IP aunque falte el registro DNS. | Validar una política de firewall compatible con Docker y comprobar el alcance IPv4 e IPv6. Mantener Caddy detenido y los puertos 80 y 443 cerrados hasta que se autorice la exposición. |
+| Docker puede publicar puertos eludiendo determinadas reglas de UFW. Un puerto publicado puede ser accesible por IP aunque falte el registro DNS. | En 8.3.5.4 quedan pendientes la verificación externa IPv4 e IPv6 y la prueba de bloqueo de una publicación accidental en un entorno aislado. Mantener Caddy detenido y los puertos 80 y 443 cerrados hasta la apertura autorizada en 8.3.7. |
 | Atlas ya conecta desde el backend, con acceso limitado a `gtog_prod`. Mailjet sigue en modo sintético en el contenedor. | Comprobar colecciones, índices y transacciones en Atlas. Validar la autenticación y el envío controlado con Mailjet en su bloque. |
-| La recuperación mediante respaldo SSH, KVM y backup del VPS carece de ensayo completo comunicado. | Validar los procedimientos de [recuperación](disaster-recovery.md). |
+| El acceso administrativo por KVM está confirmado. Quedan pendientes el ensayo completo con la clave SSH de respaldo, el modo de rescate y la restauración del backup. | Ensayar la [recuperación](disaster-recovery.md), incluida la reversión operativa del firewall en 8.3.9. |
 | La entrada del hostname original de OVH aparece duplicada en `/etc/hosts`. | Mantener la observación abierta. El origen sigue sin confirmar y el propietario la considera no bloqueante. |
 
 ## Requisitos pendientes de implementación y validación
@@ -42,7 +42,7 @@ La política definitiva de CSP, HSTS, limitación de peticiones, tamaño de peti
 
 En 8.3.5 se deben acreditar todos los controles siguientes antes de activar Caddy con puertos publicados.
 
-- Política de firewall compatible con Docker y verificación de exposición en IPv4 e IPv6. Backend y frontend carecen de puertos publicados.
+- Política cerrada compatible con Docker, validada en OVH. Antes de activar, completar en 8.3.5.4 la verificación externa en IPv4 e IPv6 y la prueba aislada de bloqueo. Backend y frontend carecen de puertos publicados.
 - Rutas técnicas bloqueadas antes de la redirección y los proxies. Comprobar cabeceras reenviadas y revisar la configuración de sesión y CSRF. Verificar los recorridos HTTPS en navegador en 8.3.7.
 - Secretos y volúmenes protegidos. Registros contrastados con marcadores sintéticos, incluidos errores de upstream.
 - Protección dinámica por caso de uso, límites de tamaño y tiempos HTTP, y plan controlado para flujos que generan correos.
