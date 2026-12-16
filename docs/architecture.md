@@ -64,7 +64,15 @@ Los despliegues deberán permitir el apagado ordenado y contemplar el impacto so
 
 El principio **build once, deploy anywhere** establece una única imagen por aplicación, versión y arquitectura. Se promueve el mismo artefacto por digest entre entornos. Las imágenes son independientes del entorno y del proveedor de infraestructura. Los cambios de configuración, dominio o credenciales se aplican sin recompilar ni reconstruir la imagen.
 
-La configuración específica de cada entorno se monta en solo lectura, se valida al arrancar y se mantiene separada de los secretos. Los secretos quedan fuera de Git y de las imágenes. Los procesos se ejecutarán con usuarios no privilegiados siempre que sea posible y con exposición pública mínima. GitHub Actions ya construye, comprueba y publica imágenes privadas en GHCR. Docker Compose usa [versions.env](../versions.env) como fuente de referencias aprobadas. La [gestión de configuración](configuration.md) define el traspaso entre publicación y despliegue. La automatización del despliegue, sus comprobaciones posteriores y el rollback quedan pendientes.
+La configuración específica de cada entorno se monta en solo lectura, se valida al arrancar y se mantiene separada de los secretos. Los secretos quedan fuera de Git y de las imágenes. Los procesos se ejecutarán con usuarios no privilegiados siempre que sea posible y con exposición pública mínima. GitHub Actions ya construye, comprueba y publica imágenes privadas en GHCR. Docker Compose usa [versions.env](../versions.env) como fuente de referencias aprobadas. La [gestión de configuración](configuration.md) define el traspaso entre publicación y despliegue.
+
+### Despliegue directo desde GitHub
+
+En 8.3.8 se eliminará la dependencia del ordenador del desarrollador para transferir archivos al VPS. El VPS descargará directamente desde GitHub las revisiones aprobadas del repositorio privado `gtog_infra` mediante una Deploy Key SSH dedicada de solo lectura. La autenticación en GHCR seguirá siendo independiente y usará el PAT de lectura existente. Las imágenes se seguirán desplegando por digest.
+
+La copia Git quedará separada del despliegue efectivo en `/opt/gtog`. Las configuraciones sensibles y los secretos seguirán exclusivamente en el VPS y se preservarán sus permisos. La automatización cubrirá las validaciones, la actualización de servicios, las comprobaciones de salud, el rollback y las notificaciones mediante Telegram. Las modificaciones privilegiadas del firewall y de systemd requerirán autorización independiente. Se contemplará posteriormente el lanzamiento del despliegue desde GitHub Actions.
+
+El diseño detallado se hará al abrir 8.3.8. Hasta entonces se mantiene la transferencia manual mediante SCP desde una revisión aprobada. [Transferencia vigente](configuration.md#transferencia-de-los-archivos-versionados)
 
 ## Responsabilidades por repositorio
 

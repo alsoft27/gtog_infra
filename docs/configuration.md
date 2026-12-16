@@ -94,6 +94,8 @@ Para descargar las imágenes, aplicar el [acceso privado a GHCR](security.md#acc
 
 ## Transferencia de los archivos versionados
 
+La transferencia manual mediante SCP de los archivos de una revisión aprobada sigue vigente hasta implantar el [despliegue directo desde GitHub](architecture.md#despliegue-directo-desde-github) en 8.3.8.
+
 En el [primer despliegue](internal-deployment-ovh.md#transferencia-y-configuración-efectiva) se transfirieron mediante `git archive` y SSH solo los cinco archivos versionados necesarios. Para futuras transferencias, preparar el directorio de destino y los directorios de configuración con los modos del [montaje](#montajes-de-compose). Desde el repositorio local, usar la revisión aprobada y conservar los metadatos de los directorios existentes al extraer.
 
 ```sh
