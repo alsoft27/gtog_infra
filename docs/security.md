@@ -4,7 +4,7 @@
 
 El propietario verificó el acceso SSH mediante claves ED25519, la deshabilitación del acceso directo de root y de las autenticaciones por contraseña y teclado interactivo, las actualizaciones automáticas de seguridad sin reinicios automáticos y LLMNR deshabilitado. Al finalizar el [primer despliegue interno](internal-deployment-ovh.md#rearranque-y-estado-final), UFW seguía activo para IPv4 e IPv6 y SSH fue la única escucha externa observada. Caddy permaneció detenido y las aplicaciones carecían de puertos publicados.
 
-Docker se administra con sudo, sin acceso remoto al daemon y con rotación local de logs. Se conserva el sudo sin contraseña de la imagen cloud para `debian`. La pérdida de control de una clave administrativa autorizada comprometería el control del VPS. La [preparación del VPS](server-setup.md) recoge los valores efectivos y la [guía de recuperación](disaster-recovery.md) cubre el respaldo y la revocación.
+Docker se administra con sudo, sin acceso remoto al daemon y con rotación local de logs. Se conserva el sudo sin contraseña de la imagen cloud para `debian`. La pérdida de control de una clave administrativa autorizada comprometería el control del VPS. La [preparación del VPS](server-setup.md) recoge los valores efectivos y la [guía de recuperación](disaster-recovery.md) cubre el respaldo y la revocación. El [firewall de Docker](docker-firewall.md) recoge el diagnóstico confirmado y el filtro cerrado implementado en el repositorio, pendiente de instalación y validación en OVH.
 
 ## Riesgos y validaciones abiertas
 
@@ -19,7 +19,7 @@ Docker se administra con sudo, sin acceso remoto al daemon y con rotación local
 
 | Área | Requisitos |
 | --- | --- |
-| Transporte y proxy | HTTPS obligatorio, cabeceras de seguridad HTTP, tratamiento seguro de cabeceras forwarded y delimitación de la confianza en el proxy. |
+| Transporte y proxy | HTTPS obligatorio, cabeceras de seguridad HTTP y validación del descarte de cabeceras reenviadas aportadas por el cliente. La interpretación global en Spring permanece desactivada. |
 | Sesiones y navegador | Cookies y sesiones seguras, configuración de CSRF y CORS acorde con el origen único, y política de referrer adecuada para los enlaces privados de invitación. |
 | Abuso y límites | Limitar peticiones en operaciones sensibles y el tamaño de las peticiones. Proteger el registro, la autenticación y las invitaciones públicas frente al abuso. |
 | Superficie técnica | Restringir Actuator y los endpoints técnicos. Ejecutar los contenedores con privilegios mínimos. |
@@ -30,7 +30,7 @@ Docker se administra con sudo, sin acceso remoto al daemon y con rotación local
 
 Compose mantiene los puertos 8080 dentro de los contenedores. Solo Caddy declara publicaciones, `80/tcp` y `443/tcp` bajo el perfil `public`. El perfil es una protección operativa frente a arranques accidentales. La frontera de seguridad depende del filtrado efectivo de Docker y de la exposición observada desde fuera del VPS. SSH se conserva para administración. La red de salida carece de control por destino.
 
-- **TLS e identidad del cliente.** Caddy añade `X-Content-Type-Options: nosniff`. El Caddyfile elimina las cabeceras de identificación indicadas por el cliente, incluidas `Forwarded`, `X-Forwarded-*` y varias alternativas de IP. `reverse_proxy` conserva `Host` y construye `X-Forwarded-For`, `X-Forwarded-Proto` y `X-Forwarded-Host`. No se configuran proxies de confianza. El perfil `prod` mantiene `server.forward-headers-strategy=none` y la válvula Tomcat de forwarded desactivada. La URL pública y las cookies seguras ya se fijan en la aplicación. Antes de usar IP o esquema reenviado en controles de aplicación, validar la procedencia y decidir en 8.3.5 si hace falta adaptar Spring. [Cabeceras del proxy de Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers)
+- **TLS y cabeceras reenviadas.** Caddy añade `X-Content-Type-Options: nosniff`. El Caddyfile elimina las cabeceras de identificación indicadas por el cliente, incluidas `Forwarded`, `X-Forwarded-*` y varias alternativas de IP. `reverse_proxy` conserva `Host` y construye `X-Forwarded-For`, `X-Forwarded-Proto` y `X-Forwarded-Host`. El perfil `prod` conserva `server.forward-headers-strategy=none` y la válvula Tomcat de forwarded desactivada. La URL pública y las cookies seguras se fijan en la aplicación. Verificar que las cabeceras aportadas por clientes no afectan al comportamiento del backend. [Cabeceras del proxy de Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers)
 - **Sesión y CSRF.** Preservar el origen único, `Set-Cookie` y el recorrido de `GET /api/auth/me` que inicializa CSRF. En `prod`, `JSESSIONID` y `gtog_join_…` usan `Secure`, `HttpOnly` y `SameSite=Lax`. La cookie de join se limita a `/api/invitations/join`. `XSRF-TOKEN` usa `Secure` y `SameSite=Lax` y es legible por Angular para enviar `X-XSRF-TOKEN`. El backend exime de CSRF únicamente las mutaciones de invitaciones con sesión anónima. Comprobar CORS con el origen HTTPS declarado y conservar la protección en las mutaciones autenticadas.
 - **Rutas técnicas y recursos públicos.** Restringir `/actuator/health` y `/healthz` a comprobaciones internas. Bloquear las rutas técnicas reservadas antes del fallback SPA. Swagger y OpenAPI generado quedan deshabilitados en producción. Mantener pública `/config/mapbox.json` con `no-store`, exclusivamente para datos públicos. Véase el [contrato de integración](deployment-contracts.md#integración-con-caddy).
 - **Referente y cartografía.** Preservar `Referrer-Policy: strict-origin` de NGINX y la política de caché por recurso. Los fetch de Mapbox usan `strict-origin` para enviar como máximo el origen. La descarga runtime usa `no-referrer` y los enlaces sensibles externos conservan `no-referrer` o `noreferrer`. Validar Search Box y Static Images con token público restringido al dominio cuando se habiliten.
@@ -45,14 +45,16 @@ En 8.3.5 se deben acreditar todos los controles siguientes antes de activar Cadd
 - Política de firewall compatible con Docker y verificación de exposición en IPv4 e IPv6. Backend y frontend carecen de puertos publicados.
 - Rutas técnicas bloqueadas antes de la redirección y los proxies. Comprobar cabeceras reenviadas y revisar la configuración de sesión y CSRF. Verificar los recorridos HTTPS en navegador en 8.3.7.
 - Secretos y volúmenes protegidos. Registros contrastados con marcadores sintéticos, incluidos errores de upstream.
-- Límites de peticiones y tamaño, protección frente a abuso y plan controlado para flujos que generan correos.
+- Protección dinámica por caso de uso, límites de tamaño y tiempos HTTP, y plan controlado para flujos que generan correos.
 - Escaneo y revisión de vulnerabilidades de los tres digests seleccionados.
 
 El propietario debe autorizar expresamente la activación. Completar las verificaciones internas sin exposición pública y reservar la comprobación externa con DNS y certificados para 8.3.7. El [perfil de activación](configuration.md#activación-pública) y la [matriz](deployment-validation.md) recogen el procedimiento y la evidencia pendiente.
 
-## Propuesta pendiente de aprobación
+## Monitorización y protección de casos de uso
 
-La distribución estándar de Caddy carece de limitación de peticiones nativa. Se ha propuesto aplicar la protección de operaciones sensibles en el backend y mantener Caddy sin plugins personalizados. Quedan pendientes la aprobación y la definición de la implementación concreta. El [plan de producción](roadmap.md) asigna su validación al bloque de seguridad de las aplicaciones.
+La arquitectura está aprobada. El diseño detallado y la implementación quedan para 8.3.5.2 en `gtog`. La instrumentación usará Micrometer y contadores temporales acotados en memoria. MongoDB Atlas alojará la configuración dinámica, con umbrales de advertencia y nivel crítico por caso de uso. La administración inicial se hará mediante Atlas Data Explorer, con desactivación y reactivación manual sin reinicio ni redespliegue. Los umbrales podrán activar límites temporales. Un bot privado de Telegram enviará alertas deduplicadas y avisos de recuperación. Se conservan las cuotas de negocio existentes y la instancia única, sin Redis, plugins de Caddy ni servicios adicionales de infraestructura. La monitorización técnica y operativa de infraestructura pertenece a 8.3.9.
+
+La identificación de IP real, los límites por IP, una IP fija de Caddy para establecer confianza y `ClientIpResolver` se posponen hasta después del MVP. Los límites agregados por operación pueden afectar a usuarios legítimos durante un pico de abuso y los contadores en memoria se reinician con el proceso. El diseño de 8.3.5.2 deberá abordar ambos riesgos y el efecto de una indisponibilidad de Atlas o Telegram.
 
 ## Acceso privado a GHCR
 

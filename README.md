@@ -2,7 +2,7 @@
 
 Repositorio de infraestructura, configuración de producción, seguridad, despliegue y operación de GTog, una aplicación de organización de eventos. El MVP funcional está cerrado y validado. El propietario aprobó el cierre del bloque 8.3.2 el 14 de diciembre de 2026 y el cierre documental de 8.3.3.3.
 
-El [despliegue y la integración interna en OVH](docs/internal-deployment-ovh.md#validación-de-integración-interna) quedaron cerrados el 15 de diciembre de 2026 con el alcance aprobado. Backend y frontend operan en `/opt/gtog` sin puertos publicados y Caddy sigue detenido. El siguiente bloque, pendiente de apertura, es **8.3.5 — Seguridad y preparación de exposición pública**.
+El [despliegue y la integración interna en OVH](docs/internal-deployment-ovh.md#validación-de-integración-interna) quedaron cerrados el 15 de diciembre de 2026 con el alcance aprobado. Backend y frontend operan en `/opt/gtog` sin puertos publicados y Caddy sigue detenido. Está abierto **8.3.5.1 — Firewall y aislamiento Docker**, con la [política cerrada implementada](docs/docker-firewall.md) y pendiente de instalación y validación en OVH. Los demás [subbloques de seguridad](docs/roadmap.md#subbloques-de-835) están pendientes de apertura.
 
 La aplicación se alojará en el VPS de OVHcloud. `gtog.es` y `www.gtog.es` conservan la landing del alojamiento web. Las tres imágenes están fijadas por digest en [versions.env](versions.env) y el proxy está definido en [caddy/Caddyfile](caddy/Caddyfile).
 

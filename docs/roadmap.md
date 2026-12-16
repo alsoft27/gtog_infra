@@ -21,11 +21,11 @@ Los criterios de cierre de los bloques pendientes sirven para la revisión del p
 | **8.3.2 — Preparación y securización del VPS** | Cerrado y aprobado por el propietario el 14 de diciembre de 2026. | Ejecución técnica validada y [preparación del VPS](server-setup.md) consolidada. Siguen vigentes las observaciones, los riesgos y las [validaciones pendientes](security.md#riesgos-y-validaciones-abiertas). |
 | **8.3.3 — Dockerización de backend y frontend** | Cerrado en cuanto a su implementación | Dockerfiles, configuración externa y contratos consolidados. Las imágenes se validaron en CI y arrancaron internamente en el VPS en 8.3.4.5. |
 | **8.3.4 — Integración de infraestructura** | Cerrado el 15 de diciembre de 2026 con el alcance aprobado | Backend y frontend operativos internamente, Caddy detenido y comprobaciones imprescindibles de integración registradas. Las validaciones diferidas siguen en la [matriz](deployment-validation.md). |
-| **8.3.5 — Seguridad y preparación de exposición pública** | Siguiente bloque, pendiente de apertura | Validar CSRF y protección de cookies, login inválido y errores, Swagger y OpenAPI, aislamiento de redes, privacidad de logs, firewall compatible con Docker y forwarded headers. Escanear Caddy y verificar rate limiting, protección frente al abuso y límites de peticiones. Aplicar los [requisitos previos a la activación](security.md#requisitos-antes-de-activar-caddy). |
+| **8.3.5 — Seguridad y preparación de exposición pública** | Abierto, con alcance limitado a 8.3.5.1 | Completar los [subbloques aprobados](#subbloques-de-835) y acreditar los [requisitos previos a la activación](security.md#requisitos-antes-de-activar-caddy). |
 | **8.3.6 — Configuración de servicios externos** | Pendiente | Contrastar el inventario efectivo de índices de Atlas y probar transacciones de lectura y escritura, commit y rollback transaccionales. Configurar Mailjet, SPF, DKIM y DMARC, y Mapbox si se habilita. Mantener los envíos bajo una estrategia de validación controlada. |
 | **8.3.7 — DNS, HTTPS y validación pública** | Pendiente | Tras la autorización, configurar el DNS de `app.gtog.es`, activar Caddy y verificar resolución, TLS, redirección, exposición y flujos funcionales completos. Conservar la landing de OVH. |
 | **8.3.8 — Automatización del despliegue y rollback** | Pendiente | Automatizar el despliegue y sus comprobaciones, obtener evidencia detallada del apagado ordenado y ensayar el rollback de despliegue. Consolidar la política de actualización de bases y promoción. |
-| **8.3.9 — Monitorización y recuperación** | Pendiente | Definir monitorización y copias, determinar el alcance del backup de OVH y ensayar la [recuperación](disaster-recovery.md). |
+| **8.3.9 — Monitorización y recuperación** | Pendiente | Definir monitorización técnica y operativa de infraestructura y copias, determinar el alcance del backup de OVH y ensayar la [recuperación](disaster-recovery.md). |
 | **8.3.10 — Publicación de GTog** | Pendiente | Completar la validación integral y obtener la aprobación del propietario para publicar. |
 
 ### Subbloques de 8.3.3
@@ -49,4 +49,13 @@ Los criterios de cierre de los bloques pendientes sirven para la revisión del p
 | **8.3.4.5 — Despliegue y pruebas internas en OVH** | Cerrado el 15 de diciembre de 2026 | [Evidencias](internal-deployment-ovh.md) del arranque en `/opt/gtog`, Atlas, GHCR, Compose, Caddyfile y HTTP directo entre contenedores. |
 | **8.3.4.6 — Validación de integración interna** | Cerrado el 15 de diciembre de 2026 con alcance reducido aprobado | [Cinco colecciones en `gtog_prod` y tres respuestas HTTP 401](internal-deployment-ovh.md#validación-de-integración-interna) desde el frontend hacia el backend. Las pruebas diferidas conservan su estado pendiente o parcial. |
 
-La apertura de 8.3.5 y de los bloques posteriores requiere aprobación expresa del propietario. Las [validaciones pendientes](deployment-validation.md) mantienen separados los resultados acreditados y las comprobaciones diferidas.
+### Subbloques de 8.3.5
+
+| Bloque | Estado | Responsable y criterio de cierre |
+| --- | --- | --- |
+| **8.3.5.1 — Firewall y aislamiento Docker** | Abierto, pendiente de instalación y validación real | `gtog_infra` y propietario del VPS. El diagnóstico está confirmado y la [política cerrada está implementada](docker-firewall.md). Acreditar filtrado en IPv4 e IPv6, persistencia y reversión. Conservar SSH y la salida necesaria, con backend y frontend sin puertos publicados y Caddy detenido. |
+| **8.3.5.2 — Monitorización y protección de casos de uso** | Pendiente de apertura | `gtog`. Diseñar y acreditar la [protección dinámica por operación](security.md#monitorización-y-protección-de-casos-de-uso), con cuotas de negocio conservadas y controles que se puedan ajustar sin reiniciar. |
+| **8.3.5.3 — Seguridad HTTP, aplicación y privacidad** | Pendiente de apertura | Los tres repositorios. Validar cabeceras, límites de tamaño y tiempos HTTP, rutas reservadas, cookies, CSRF, CORS, errores y privacidad de logs. Mantener desactivada la interpretación global de cabeceras reenviadas en el backend. |
+| **8.3.5.4 — Escaneo y revisión previa a la exposición** | Pendiente de apertura | `gtog_infra`. Escanear los digests seleccionados y revisar evidencias y hallazgos antes de solicitar la activación de Caddy. |
+
+La apertura de los subbloques restantes y de los bloques posteriores requiere aprobación expresa del propietario. Las [validaciones pendientes](deployment-validation.md) mantienen separados los resultados acreditados y las comprobaciones diferidas.
