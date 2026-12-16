@@ -46,12 +46,58 @@ chain_exists() {
 
 verify_ufw() {
     status=$(ufw status verbose) || { error 'no se pudo consultar UFW'; return 1; }
-    if ! printf '%s\n' "$status" | awk '
-        /^Status: active$/ { active=1 }
-        /^Default: deny \(incoming\), allow \(outgoing\), deny \(routed\)$/ { defaults=1 }
-        END { exit !(active && defaults) }
+    if ! printf '%s\n' "$status" | grep -qx 'Status: active'; then
+        error 'UFW no está activo'
+        return 1
+    fi
+
+    # UFW puede ocultar la política configurada al mostrar «disabled (routed)».
+    if ! awk -F= '
+        BEGIN {
+            expected["DEFAULT_INPUT_POLICY"] = "DROP"
+            expected["DEFAULT_OUTPUT_POLICY"] = "ACCEPT"
+            expected["DEFAULT_FORWARD_POLICY"] = "DROP"
+        }
+        {
+            key = $1
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
+            if (!(key in expected)) next
+            entries[key]++
+            value = $2
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+            if (NF != 2 || (value != expected[key] && value != "\"" expected[key] "\"")) invalid=1
+        }
+        END {
+            for (key in expected) if (entries[key] != 1) invalid=1
+            exit invalid
+        }
+    ' /etc/default/ufw; then
+        error 'UFW requiere DEFAULT_INPUT_POLICY=DROP, DEFAULT_OUTPUT_POLICY=ACCEPT y DEFAULT_FORWARD_POLICY=DROP'
+        return 1
+    fi
+
+    # UFW incluye el forwarding IPv6 de nuevas interfaces en su resumen.
+    forwarding=$(sysctl -n net.ipv4.ip_forward net.ipv6.conf.default.forwarding \
+        net.ipv6.conf.all.forwarding) || { error 'no se pudo verificar el forwarding'; return 1; }
+    if ! printf '%s\n' "$forwarding" | awk '
+        !/^[01]$/ { invalid=1 }
+        END { exit !(NR == 3 && !invalid) }
     '; then
-        error 'UFW no está activo con las políticas esperadas'
+        error 'valores de forwarding inesperados'
+        return 1
+    fi
+    expected_routed=deny
+    if [ "$forwarding" = "$(printf '0\n0\n0')" ]; then
+        expected_routed=disabled
+    fi
+    if ! printf '%s\n' "$status" | awk -v expected="$expected_routed" '
+        /^Default:/ && match($0, /[[:alpha:]]+ \(routed\)/) {
+            entries++
+            correct += substr($0, RSTART, RLENGTH) == expected " (routed)"
+        }
+        END { exit !(entries == 1 && correct == 1) }
+    '; then
+        error "estado routed de UFW incoherente: se esperaba $expected_routed"
         return 1
     fi
 }
@@ -67,6 +113,10 @@ check_base() {
             return 1
         fi
     done
+    if [ "$(count_rule '-P OUTPUT ACCEPT')" -ne 1 ]; then
+        error "$1: se requiere política ACCEPT en OUTPUT"
+        return 1
+    fi
     if [ "$(count_rule "-A INPUT -j $ufw_prefix-before-input")" -ne 1 ]; then
         error "$1: falta el recorrido de entrada de UFW"
         return 1
@@ -105,7 +155,12 @@ verify_family() {
             return 1
         fi
     done
-    actual=$(printf '%s\n' "$filter" | awk -v chain="$chain" '$1 == "-A" && $2 == chain')
+    actual=$(printf '%s\n' "$filter" | awk -v chain="$chain" '
+        $1 == "-A" && $2 == chain {
+            sub(/--ctstate ESTABLISHED,RELATED /, "--ctstate RELATED,ESTABLISHED ")
+            print
+        }
+    ')
     if [ "$actual" != "$rules" ]; then
         error "$1: reglas de $chain distintas de la política $mode"
         return 1
@@ -159,12 +214,8 @@ remove_family() {
 }
 
 diagnostics() {
-    if forwarding=$(sysctl -n net.ipv4.ip_forward net.ipv6.conf.all.forwarding 2>/dev/null); then
-        if [ "$forwarding" != "$(printf '1\n0')" ]; then
-            warn 'el forwarding difiere del diagnóstico inicial (IPv4=1, IPv6=0)'
-        fi
-    else
-        warn 'no se pudo consultar el forwarding'
+    if ! printf '%s\n' "$forwarding" | awk 'NR == 1 && $0 != "1" || NR == 3 && $0 != "0" { exit 1 }'; then
+        warn 'el forwarding difiere del diagnóstico inicial (IPv4=1, IPv6 all=0)'
     fi
 }
 

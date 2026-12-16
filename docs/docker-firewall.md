@@ -14,7 +14,9 @@ Cada familia se actualiza con una transacción `iptables-restore --noflush` que 
 
 ### Fallos de arranque
 
-El [drop-in](../ops/firewall/docker.service.d/gtog-firewall.conf) requiere UFW y ejecuta `apply closed` antes del arranque. Un error crítico aquí impide iniciar el daemon. `verify closed` vuelve a verificar las reglas y el orden tras el arranque. Un error crítico en esa fase hace fallar el inicio y systemd detiene el servicio. La política de reinicio de la unidad puede intentar arrancarlo de nuevo. Son críticos los fallos de lectura o aplicación, la ausencia de `ens3`, el estado inesperado de UFW o de sus autorizaciones de entrada, y los saltos o las reglas distintos de los esperados. Una lectura de forwarding fallida o distinta del diagnóstico inicial genera un aviso y no cambia el estado de systemd. [Arranque de servicios systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+El [drop-in](../ops/firewall/docker.service.d/gtog-firewall.conf) requiere UFW y ejecuta `apply closed` antes del arranque. Un error crítico aquí impide iniciar el daemon. `verify closed` vuelve a verificar las reglas y el orden tras el arranque. Un error crítico en esa fase hace fallar el inicio y systemd detiene el servicio. La política de reinicio de la unidad puede intentar arrancarlo de nuevo. Son críticos los fallos de lectura o aplicación, la ausencia de `ens3`, el estado inesperado de UFW o de sus autorizaciones de entrada, y los saltos o las reglas distintos de los esperados. [Arranque de servicios systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+
+Antes de arrancar Docker, UFW puede mostrar `disabled (routed)` aun con `DEFAULT_FORWARD_POLICY="DROP"`. El script admite ese resumen únicamente cuando `net.ipv4.ip_forward`, `net.ipv6.conf.default.forwarding` y `net.ipv6.conf.all.forwarding` leen `0`. Si alguno está activo, exige `deny (routed)`. En ambos casos requiere UFW activo, las políticas configuradas y efectivas `INPUT DROP`, `FORWARD DROP` y `OUTPUT ACCEPT`, y las autorizaciones de entrada limitadas a SSH en `ufw-user-input` y `ufw6-user-input`. Un fallo de lectura del forwarding impide acreditar la coherencia. Una diferencia respecto al diagnóstico inicial solo genera un aviso si el resumen y las reglas siguen siendo coherentes. El script no escribe valores de sysctl. [Cálculo de la política routed en UFW de Debian](https://sources.debian.org/src/ufw/0.36.2-9/src/backend.py/#L134)
 
 Usar `ufw reload` para la prueba de recarga. Una parada o un reinicio explícito de `ufw.service` puede detener Docker por la dependencia entre ambas unidades.
 
@@ -61,8 +63,30 @@ sudo /usr/local/sbin/gtog-docker-firewall remove closed
 
 Si Docker está detenido tras un fallo de arranque, revisar el diario, restablecer el contador de fallos si procede e iniciarlo. Confirmar UFW activo, SSH disponible, ausencia de publicaciones y salud interna. Conservar el filtrado y las políticas de UFW y Docker. No restaurar un volcado completo del firewall.
 
+## Actualización con el drop-in deshabilitado
+
+Si la instalación anterior dejó `gtog-firewall.conf.disabled`, conservarlo deshabilitado hasta verificar el script nuevo en vivo. Transferir únicamente el script desde el commit aprobado y cotejar su SHA-256. Desde la copia verificada en el VPS:
+
+```sh
+sh -n ops/firewall/gtog-docker-firewall.sh &&
+sudo install -o root -g root -m 0755 ops/firewall/gtog-docker-firewall.sh /usr/local/sbin/gtog-docker-firewall &&
+sudo /usr/local/sbin/gtog-docker-firewall apply closed &&
+sudo /usr/local/sbin/gtog-docker-firewall verify closed
+```
+
+Revisar el contenido del drop-in deshabilitado y comprobar que el nombre activo está libre. Si coincide con la versión del repositorio, reactivarlo y recargar systemd. Esto no reinicia Docker.
+
+```sh
+sudo test ! -e /etc/systemd/system/docker.service.d/gtog-firewall.conf &&
+sudo mv /etc/systemd/system/docker.service.d/gtog-firewall.conf.disabled /etc/systemd/system/docker.service.d/gtog-firewall.conf &&
+sudo systemctl daemon-reload &&
+sudo systemctl show docker.service -p ExecStartPre -p ExecStartPost
+```
+
+Mantener Caddy detenido. Validar en una ventana autorizada, con acceso de recuperación a mano. Un reinicio de Docker comprueba los enganches de systemd con el estado del kernel vigente. El reinicio del VPS es el que comprueba el arranque con el forwarding de arranque y las cadenas previas al daemon. Después de cada hito, verificar la política, SSH, salud interna y ausencia de publicaciones. Si vuelve a fallar el arranque, usar el diario y la reversión de esta guía.
+
 ## Apertura futura
 
 Los verbos de aplicación y verificación reciben el estado operativo. En 8.3.5.1 solo se admite `closed` y `public` falla antes de modificar reglas. En 8.3.7, previa autorización, se incorporará la política `public` al mismo mecanismo. Para DNAT se comprobarán los puertos originales con `conntrack`, la correspondencia TCP 80→80 y 443→443 y el bridge de destino de la publicación de Caddy. Para una publicación IPv6 a través de `docker-proxy`, decidir tras verificar el recorrido por `INPUT` qué aperturas de UFW hacen falta. No se prevé publicar UDP/443. El firewall filtra interfaces y puertos. La exclusividad de Caddy se verifica también en Compose y en los sockets del host. [Publicación de puertos](https://docs.docker.com/engine/network/port-publishing/)
 
-La revisión local incluyó sintaxis de shell y una simulación de aplicación, verificación, idempotencia, retirada, conservación de reglas ajenas, arranque en frío y fallos parciales. La simulación no ejecutó iptables ni systemd. La persistencia real, el encaminamiento efectivo y las comprobaciones externas siguen pendientes de validación.
+La revisión local incluyó sintaxis de shell y simulaciones sin iptables ni systemd. Las regresiones de arranque en frío se ejecutan con `python3 tests/test_docker_firewall.py -v`. Cubren UFW sin forwarding, creación de las cadenas antes de Docker, reutilización de los saltos, políticas permisivas, discrepancias del forwarding, serialización de conntrack y fallos parciales. La persistencia real, el encaminamiento efectivo y las comprobaciones externas siguen pendientes de validación.
