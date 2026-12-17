@@ -48,6 +48,8 @@ En 8.3.9 queda pendiente el ensayo operativo de [reversión y recuperación del 
 
 Recuperar del historial de Git una combinación anterior validada de [versions.env](../versions.env). Confirmar que ambos digests siguen disponibles en GHCR y que sus imágenes son compatibles con la configuración, los contratos entre aplicaciones y los datos actuales. Recuperar la revisión de configuración compatible cuando proceda. Volver a desplegar explícitamente la combinación aprobada, comprobar salud y funcionamiento y registrar el resultado.
 
+Para el redespliegue de controles operativos, usar como referencia la [combinación anterior registrada](deployment-contracts.md#publicación-inicial-y-combinación-anterior-para-rollback). Las imágenes anteriores preceden a los controles operativos y a las alertas de Telegram. Al volver a ellas, mantener el SMTP sintético hasta validar Mailjet.
+
 Recuperar un digest por sí solo no garantiza un rollback funcional. Si cambió de forma incompatible el esquema, el contenido de los datos o el contrato de alguna aplicación, evaluar la recuperación de datos y configuración antes de desplegar. Conservar en GHCR las imágenes necesarias para las combinaciones de rollback. El procedimiento quedará sujeto a ensayo en 8.3.8.
 
 ## Recuperación de configuración y credenciales

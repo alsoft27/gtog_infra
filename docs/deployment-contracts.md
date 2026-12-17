@@ -7,9 +7,27 @@
 | Backend · `alsoft27/gtog` | `c5cf75c6a957610de019423ac6c566daf2bb5424` | `docs/despliegue-backend.md`, `docs/pipeline-backend.md`, `docs/plan-iteracion-1.md`, contrastados con el Dockerfile, POM, configuración y `.github/workflows/backend-image.yml`. |
 | Frontend · `alsoft27/gtog_app` | `7e43877b0026c771535156201fc23b1e0a66b1ab` | `docs/despliegue-frontend.md`, `docs/pipeline-frontend.md`, `docs/plan-implementacion.md`, `docs/seguimiento-implementacion.md`, contrastados con el Dockerfile, lockfile, NGINX y `.github/workflows/frontend-image.yml`. |
 
-Los contratos de aplicación rigen cada componente. Las revisiones documentales son posteriores a las publicadas y sus commits de cierre no corresponden a nuevas imágenes. La [matriz](deployment-validation.md) distingue lo validado en CI de lo pendiente en infraestructura.
+Los contratos de aplicación rigen cada componente. La tabla identifica las fuentes consultadas para la publicación inicial. Las revisiones de imagen seleccionadas figuran en la evidencia de publicación. La [matriz](deployment-validation.md) distingue lo validado en CI de lo pendiente en infraestructura.
 
 ## Evidencia de publicación en GHCR
+
+### Imágenes seleccionadas para el redespliegue interno
+
+El propietario comunicó la finalización satisfactoria de ambos pipelines y sus recibos de publicación. Las referencias siguientes coinciden con [versions.env](../versions.env). La descarga y ejecución de estos digests en OVH siguen pendientes.
+
+| Dato | Backend | Frontend |
+| --- | --- | --- |
+| Revisión publicada | `2e928883a07211749acc89c024ad98fbd4f40762` | `d888ae6d9a1487107442534e0aa9169e83f2634e` |
+| Digest del manifiesto GHCR | `sha256:5c0e659b306a9c3afcfe50d0db8a8684c9758a3a746eb1e0f9f8d05f6bb6310d` | `sha256:fb31ea8bbad1b5236fbd14b5d79403b381323eb14455c4ba1d427b7763078b7a` |
+| Ejecución | [GitHub Actions 50020256512](https://github.com/alsoft27/gtog/actions/runs/50020256512) | [GitHub Actions 50013740011](https://github.com/alsoft27/gtog_app/actions/runs/50013740011) |
+| Pruebas locales | 1.502 Maven | 275 Vitest |
+| Cambios | Protección operativa, alertas Telegram y corrección de `login` y `passwd` en Ubuntu Noble. | Integración de controles operativos y CSS crítico inline desactivado para una compilación compatible con `script-src 'self'`. |
+
+El backend incorpora una excepción temporal para CVE-2026-150246 con caducidad el **20 de diciembre de 2026 a las 00:00 UTC**. La evidencia disponible acredita que la excepción está implementada. Su aplicación en esta ejecución queda sin confirmar hasta revisar el informe. Revisar el resultado y la política vigente antes de autorizar la exposición.
+
+### Publicación inicial y combinación anterior para rollback
+
+La tabla siguiente conserva los digests anteriores. El archivo `versions.env` del commit de infraestructura `e38e07f30cff95e2a134687390c4594ceddc910e` recoge esta combinación completa. La referencia de Caddy se conserva en ambas revisiones. [Procedimiento de rollback](disaster-recovery.md#rollback-de-la-combinación-de-imágenes)
 
 | Dato | Backend | Frontend |
 | --- | --- | --- |
