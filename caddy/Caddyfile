@@ -4,6 +4,11 @@
 
 	servers {
 		protocols h1 h2
+		timeouts {
+			read_header 5s
+			read_body 20s
+			idle 60s
+		}
 	}
 
 	log {
@@ -16,20 +21,33 @@
 			headers delete
 			resp_headers delete
 			uri delete
+			url delete
+			error delete
+			err delete
 		}
 	}
 }
 
 (reserved_paths) {
-	@reserved path /actuator /actuator/* /healthz /healthz/* /v3/api-docs /v3/api-docs/* /swagger-ui.html /swagger-ui.html/* /swagger-ui /swagger-ui/*
-	@reserved_variant path_regexp (?i)^/+(?:actuator|healthz|v3(?:;[^/]*)?/+api-docs|swagger-ui(?:[.]html)?)(?:[/;]|\x5c|$)
+	@reserved path /actuator /actuator/* /healthz /healthz/* /v3/api-docs /v3/api-docs/* /swagger-ui.html /swagger-ui.html/* /swagger-ui /swagger-ui/* /admin /admin/* /metrics /metrics/*
+	@reserved_variant path_regexp (?i)^/+(?:actuator|healthz|v3(?:;[^/]*)?/+api-docs|swagger-ui(?:[.]html)?|admin|metrics)(?:[/;]|\x5c|$)
+}
+
+(public_headers) {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		-Server
+	}
+	header ?Referrer-Policy strict-origin
 }
 
 http://app.gtog.es {
 	import reserved_paths
 
 	route {
-		header X-Content-Type-Options nosniff
+		import public_headers
+		header Cache-Control no-store
 		respond @reserved 404
 		respond @reserved_variant 404
 		redir https://app.gtog.es{uri} 308
@@ -43,9 +61,10 @@ app.gtog.es {
 
 	import reserved_paths
 	@api path /api /api/*
+	@private_document path /r /r/* /j /j/* /verify-email /verify-email/* /reset-password /reset-password/*
 
 	route {
-		header X-Content-Type-Options nosniff
+		import public_headers
 		respond @reserved 404
 		respond @reserved_variant 404
 
@@ -57,7 +76,22 @@ app.gtog.es {
 		request_header -True-Client-IP
 		request_header -CF-Connecting-IP
 
-		reverse_proxy @api backend:8080
-		reverse_proxy frontend:8080
+		handle @api {
+			request_body {
+				max_size 256KiB
+			}
+			reverse_proxy backend:8080
+		}
+		handle {
+			header @private_document >Cache-Control no-store
+			header Content-Security-Policy-Report-Only "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src 'self' https://api.mapbox.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			reverse_proxy frontend:8080
+		}
+	}
+
+	handle_errors {
+		import public_headers
+		header Cache-Control no-store
+		respond "Error de la solicitud"
 	}
 }

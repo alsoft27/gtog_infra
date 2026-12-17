@@ -6,7 +6,7 @@ Cada despliegue combina los digests aprobados con la configuración del entorno.
 
 | Entrada | Gestión prevista |
 | --- | --- |
-| Backend | [Plantilla de producción](../config/backend/application.properties.example). Completar en el fichero efectivo las propiedades de base de datos, URL, origen, remitente y credenciales. La URI de Atlas y las credenciales SMTP se escriben directamente en el fichero, sin pasarlas como variables del contenedor. |
+| Backend | [Plantilla de producción](../config/backend/application.properties.example). Completar en el fichero efectivo las propiedades de base de datos, URL, origen, remitente y credenciales. La URI de Atlas, las credenciales SMTP y, cuando se habiliten alertas, el token y el ID del chat de Telegram se escriben en el fichero efectivo. [Integración de Telegram](operational-security-validation.md#redespliegue-interno-en-ovh). |
 | Frontend | [Plantilla runtime](../config/frontend/runtime.json.example). El fichero efectivo es público por diseño. El JSON mínimo arranca Angular con la cartografía desactivada. |
 | Entorno | Compose selecciona `prod`. Alinear base de datos, usuario de Atlas, URL, origen CORS, correo y JSON con producción. Mantener separados datos, credenciales y permisos de otros entornos. |
 | Imágenes | [versions.env](../versions.env) selecciona por digest las imágenes de aplicación y Caddy. Promover los mismos digests validados entre entornos. |

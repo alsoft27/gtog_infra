@@ -170,7 +170,7 @@ La versión incluye correcciones del proyecto sobre FastCGI, combinación de pol
 
 Caddy usa el dominio definitivo, gestión automática de certificados públicos y TLS 1.2–1.3. La redirección HTTP se declara de forma explícita para aplicar el 404 antes del 308. La API administrativa queda deshabilitada y los protocolos HTTP se limitan a HTTP/1.1 y HTTP/2. [HTTPS automático](https://caddyserver.com/docs/automatic-https), [opciones globales](https://caddyserver.com/docs/caddyfile/options)
 
-El servicio prescinde de una sonda Docker para Caddy. Con la API administrativa deshabilitada, una sonda HTTP de disponibilidad requeriría una ruta artificial o dependería de TLS público o de los upstreams. El propietario confirmó que `caddy validate` pasó en el VPS sin publicar puertos. Siguen pendientes el arranque del proxy, la disponibilidad pública y el enrutamiento HTTPS. Los controles de cabeceras y logs figuran en [seguridad](security.md#integración-con-caddy).
+El servicio prescinde de una sonda Docker para Caddy. Con la API administrativa deshabilitada, una sonda HTTP de disponibilidad requeriría una ruta artificial o dependería de TLS público o de los upstreams. El propietario confirmó que `caddy validate` pasó en el VPS para la revisión de 8.3.4.5 sin publicar puertos. Siguen pendientes la validación del Caddyfile actualizado, el arranque del proxy y su enrutamiento HTTPS. [Controles de cabeceras y logs](security.md#integración-con-caddy)
 
 ## Correcciones documentales pendientes en origen
 

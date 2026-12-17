@@ -8,6 +8,11 @@ app.mail.from=<REMITENTE_AUTORIZADO_MAILJET>
 spring.mail.username=<USUARIO_SMTP_MAILJET>
 spring.mail.password=<CONTRASENA_SMTP_MAILJET>
 
+# Alertas operativas. Activar solo en el fichero efectivo del VPS.
+app.operational.telegram.enabled=false
+# app.operational.telegram.token=<TOKEN_BOT_TELEGRAM>
+# app.operational.telegram.chat-id=<ID_CHAT_PRIVADO_TELEGRAM>
+
 # Valores predeterminados del envío automático. Descomentar solo para ajustarlos.
 # app.invitations.automatic.threads=1
 # app.invitations.automatic.queue-capacity=50
